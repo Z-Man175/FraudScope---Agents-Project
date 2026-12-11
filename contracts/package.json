@@ -1,0 +1,20 @@
+{
+  "name": "fraudscope-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FraudScope memory integrity registry (Solidity + Hardhat + OpenZeppelin)",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:besu": "hardhat run scripts/deploy.js --network besu"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "5.0.0",
+    "hardhat": "2.30.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.1.0"
+  }
+}
