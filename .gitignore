@@ -3,3 +3,10 @@
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+
+src/data/raw/
+
+# Jana: memory / chain / evaluation
+reports/results/memory/
+reports/results/logs/
+*.db

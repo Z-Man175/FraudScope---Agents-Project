@@ -1,0 +1,115 @@
+{
+  "chain": "web3:besu",
+  "n_cases": 100,
+  "vector_search": "sqlite-vec (vec0, cosine)",
+  "tamper": [
+    {
+      "kind": "edit_evidence_amount",
+      "tampered": 20,
+      "detected": 20,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    },
+    {
+      "kind": "edit_evidence_text",
+      "tampered": 20,
+      "detected": 20,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    },
+    {
+      "kind": "flip_outcome",
+      "tampered": 20,
+      "detected": 20,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    },
+    {
+      "kind": "recompute_commitment",
+      "tampered": 20,
+      "detected": 20,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    },
+    {
+      "kind": "swap_records",
+      "tampered": 20,
+      "detected": 20,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    },
+    {
+      "kind": "delete_row",
+      "tampered": 20,
+      "detected": 20,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    },
+    {
+      "kind": "insert_unanchored",
+      "tampered": 20,
+      "detected": 20,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    }
+  ],
+  "write_checks": [
+    {
+      "check": "unauthorized verifier write",
+      "expected": "rejected",
+      "observed": "AccessControlUnauthorizedAccount",
+      "passed": true
+    },
+    {
+      "check": "unconfirmed case into memory",
+      "expected": "rejected",
+      "observed": "rejected",
+      "passed": true
+    },
+    {
+      "check": "chain attestation != CONFIRMED",
+      "expected": "rejected",
+      "observed": "UnconfirmedOutcome",
+      "passed": true
+    },
+    {
+      "check": "reviewer approval without confirmation",
+      "expected": "rejected",
+      "observed": "rejected",
+      "passed": true
+    },
+    {
+      "check": "duplicate version",
+      "expected": "rejected",
+      "observed": "rejected",
+      "passed": true
+    },
+    {
+      "check": "broken version link (v3 after v1)",
+      "expected": "rejected",
+      "observed": "rejected",
+      "passed": true
+    },
+    {
+      "check": "correction -> v2 linked to v1, v1 auditable",
+      "expected": "v1 superseded+verifiable, v2 eligible",
+      "observed": "[(1, 'superseded'), (2, 'eligible')], v1 verifies=True",
+      "passed": true
+    },
+    {
+      "check": "correction without reason",
+      "expected": "rejected",
+      "observed": "rejected",
+      "passed": true
+    }
+  ],
+  "overhead": {
+    "n_cases": 100,
+    "n_queries": 50,
+    "write_ms_off": 2.4402329999975336,
+    "write_ms_chain": 1999.7213939999983,
+    "read_ms_off": 5.806112000000212,
+    "read_ms_chain": 25.920115999997506,
+    "sweep_ms": 857.3668000003636
+  }
+}
