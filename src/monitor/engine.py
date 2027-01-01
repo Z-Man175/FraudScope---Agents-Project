@@ -1,5 +1,5 @@
-"""Live transaction monitor: uploads are replayed hour by hour, pushed transactions are checked as
-they arrive, and every flag carries the agents' explanation and confidence.
+"""Transaction monitor: an upload is replayed hour by hour, and every flag carries the agents'
+explanation and confidence.
 
 Per stream:
     prepare   clean (schema.py) -> team's leak-free features (src/data/features.py) -> anomaly
@@ -10,8 +10,8 @@ Per stream:
     decide    an analyst confirms or dismisses an alert; the outcome is written to verified memory
 
 The features only ever look at earlier rows, so computing them for a whole upload at once gives the
-same values a transaction would get live. A pattern event becomes visible at the hour of its last
-transaction, which is when a live detector could first have seen it.
+same values a transaction would get as its hour closed. A pattern event becomes visible at the hour
+of its last transaction.
 """
 
 from __future__ import annotations
@@ -40,7 +40,6 @@ HISTORY_COLS = ["txn_id", "step", "type", "amount", "nameOrig", "nameDest"]
 CAND_COLS = ["txn_id", "step", "type", "amount", "nameOrig", "nameDest", "setup_a_gb_prob", "setup_a_pred",
              "iso_anomaly_score", "combined_anomaly_score", "pattern_score", "pattern_types", "pattern_flag_count",
              "pattern_reasons", "pattern_event_ids", "source", "ranking_score", "rank"]
-LIVE_PATTERN_WINDOW = 72  # hours of history the live pattern check looks back over
 HISTORY_ROW_CAP = 250_000
 
 
@@ -174,7 +173,7 @@ class MonitorMemory:
 class StreamMeta:
     id: str
     name: str
-    kind: str  # "replay" (uploaded file) or "live" (pushed transactions)
+    kind: str  # "replay" (uploaded file)
     created_at: str
     status: str = "preparing"  # preparing | ready | running | paused | done | stopped | failed | interrupted
     phase: str = ""
@@ -219,8 +218,6 @@ class Stream:
         self._thread: threading.Thread | None = None
         self._pause = threading.Event()
         self._stop = threading.Event()
-        self._live_queue: list[pd.DataFrame] = []
-        self._live_wake = threading.Event()
         self._last_meta_write = 0.0
 
     # ------------------------------------------------------------------ persistence
@@ -329,8 +326,7 @@ class Stream:
             return
         self._stop.clear()
         self._pause.clear()
-        target = self._run_replay if self.meta.kind == "replay" else self._run_live
-        self._thread = threading.Thread(target=target, name=f"monitor-{self.meta.id}", daemon=True)
+        self._thread = threading.Thread(target=self._run_replay, name=f"monitor-{self.meta.id}", daemon=True)
         self._thread.start()
 
     def pause(self) -> None:
@@ -341,7 +337,6 @@ class Stream:
     def stop(self) -> None:
         self._stop.set()
         self._pause.clear()
-        self._live_wake.set()
 
     # ------------------------------------------------------------------ replay loop
     def _run_replay(self) -> None:
@@ -374,92 +369,6 @@ class Stream:
         except Exception as exc:
             m.status, m.error = "failed", f"{type(exc).__name__}: {exc}"
             (self.dir / "error.log").write_text(traceback.format_exc(), encoding="utf-8")
-        self.save_meta(True)
-
-    # ------------------------------------------------------------------ live ingest
-    def ingest(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
-        if self.meta.kind != "live":
-            raise ValueError("Transactions can only be pushed to a live stream.")
-        raw = pd.DataFrame(rows)
-        if raw.empty:
-            return {"accepted": 0}
-        cols = list(raw.columns)
-        mp = {k: (k if k in cols else None) for k in ("step", "timestamp", "type", "amount", "nameOrig", "nameDest", "isFraud")}
-        if mp["step"] and mp["timestamp"]:
-            mp["timestamp"] = None
-        mapping = Mapping.from_dict(mp)
-        with self.lock:
-            offset = self.meta.rows_total
-        res = clean_transactions(raw, mapping, self.meta.start_time, id_prefix=f"{self.meta.id}_")
-        df = res.df
-        df["txn_id"] = [f"{self.meta.id}_{offset + i:07d}" for i in range(len(df))]
-        if "txn_id" in raw.columns:
-            df["external_id"] = raw["txn_id"].astype(str).iloc[: len(df)].to_numpy()
-        with self.lock:
-            if self.meta.start_time is None and res.start_time:
-                self.meta.start_time = res.start_time
-            self.meta.time_mode = res.time_mode
-            self.meta.has_labels = self.meta.has_labels or res.has_labels
-            self.meta.rows_total += len(df)
-            self._live_queue.append(df)
-        self._live_wake.set()
-        return {"accepted": int(len(df)), "dropped": res.dropped, "first_txn_id": df["txn_id"].iloc[0]}
-
-    def _run_live(self) -> None:
-        from src.agents.pattern_agent import detect_patterns
-        from src.data.features import add_leak_free_features
-
-        m = self.meta
-        m.status = "running"
-        self.save_meta(True)
-        try:
-            while not self._stop.is_set():
-                self._live_wake.wait(1.0)
-                self._live_wake.clear()
-                with self.lock:
-                    batch = pd.concat(self._live_queue, ignore_index=True) if self._live_queue else None
-                    self._live_queue = []
-                if batch is None:
-                    continue
-                scorer = self.svc.scorer()
-                base = self.df if self.df is not None else batch.iloc[0:0]
-                # features for the new rows from their own accounts' history only (exact: every
-                # feature groups by sender, receiver or the pair)
-                involved = base[base["nameOrig"].isin(set(batch["nameOrig"])) | base["nameDest"].isin(set(batch["nameDest"]))]
-                sub = pd.concat([involved[[c for c in batch.columns if c in involved.columns]], batch], ignore_index=True)
-                feats = add_leak_free_features(sub)
-                feats = feats[feats["txn_id"].isin(set(batch["txn_id"]))]
-                scores = scorer.model_scores(feats)
-                new = pd.concat([feats[[c for c in batch.columns if c in feats.columns]], scores], axis=1)
-                full = pd.concat([base, new], ignore_index=True) if len(base) else new.reset_index(drop=True)
-                tmax = int(full["step"].max())
-                window = full[full["step"] >= tmax - LIVE_PATTERN_WINDOW]
-                events, _ = detect_patterns(window[["txn_id", "step", "type", "amount", "nameOrig", "nameDest"]],
-                                            scorer.pattern_config, require_txn_id=True, id_prefix=f"EV_{m.id}_{tmax}")
-                new_ids = set(new["txn_id"])
-                fresh = []
-                for i, ev in events.iterrows():
-                    key = (ev["pattern_type"], ev["primary_account"], int(ev["window_start"]))
-                    if key not in self.seen_events and new_ids & set(ev["txn_ids"]):
-                        self.seen_events.add(key)
-                        fresh.append(i)
-                with self.lock:
-                    self._set_data(full, events)
-                    if m.first_step is None:
-                        m.first_step = int(full["step"].min())
-                    m.last_step = tmax
-                steps = sorted(int(s) for s in new["step"].unique())
-                for t in steps:
-                    a, b = self.step_bounds[t]
-                    idx = np.arange(a, b)
-                    idx = idx[self.df["txn_id"].iloc[idx].isin(new_ids).to_numpy()]
-                    self._process_hour(t, idx, fresh if t == steps[-1] else [])
-        except Exception as exc:
-            m.status, m.error = "failed", f"{type(exc).__name__}: {exc}"
-            (self.dir / "error.log").write_text(traceback.format_exc(), encoding="utf-8")
-        else:
-            m.status = "stopped"
-            m.finished_at = _now()
         self.save_meta(True)
 
     # ------------------------------------------------------------------ one hour of data
@@ -711,21 +620,6 @@ class MonitorService:
                 s.start()
 
         threading.Thread(target=go, name=f"prepare-{sid}", daemon=True).start()
-        return s
-
-    def create_live(self, name: str, start_time: str | None, max_cases_per_hour: int) -> Stream:
-        ok, msg = self.models_ready()
-        if not ok:
-            raise ModelsMissing(msg)
-        sid = f"L{len(self.streams) + 1:03d}{secrets.token_hex(2)}"
-        meta = StreamMeta(id=sid, name=name or "Live feed", kind="live", created_at=_now(), start_time=start_time,
-                          speed=0.0, max_cases_per_hour=max(1, int(max_cases_per_hour)), status="ready")
-        s = Stream(self, meta)
-        self.streams[sid] = s
-        s.save_meta(True)
-        self.memory.ensure()
-        self.memory.wait()
-        s.start()
         return s
 
     def get(self, sid: str) -> Stream:

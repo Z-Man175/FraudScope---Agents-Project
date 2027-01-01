@@ -22,6 +22,59 @@ import urllib.error
 import urllib.request
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Remote model (e.g. a vLLM server), configured only through the environment so tests and CI
+# keep using the offline stub. Set by the caller or loaded from the gitignored `.env` file via
+# `load_dotenv()` (the harness and CLI call it; importing this module never does).
+#   FRAUDSCOPE_LLM_ENDPOINT  base URL or full .../v1/chat/completions URL
+#   FRAUDSCOPE_LLM_API_KEY   bearer token (never logged)
+#   FRAUDSCOPE_LLM_MODEL     model name the server expects (default: first entry of /v1/models)
+#   FRAUDSCOPE_LLM_TIMEOUT   seconds per request (default 180, covers a cold start)
+#   FRAUDSCOPE_LLM_STRICT    "1" = raise instead of silently falling back to the stub
+ENV_ENDPOINT = "FRAUDSCOPE_LLM_ENDPOINT"
+ENV_KEY = "FRAUDSCOPE_LLM_API_KEY"
+ENV_MODEL = "FRAUDSCOPE_LLM_MODEL"
+ENV_TIMEOUT = "FRAUDSCOPE_LLM_TIMEOUT"
+ENV_STRICT = "FRAUDSCOPE_LLM_STRICT"
+
+
+def load_dotenv(path: Path | None = None) -> None:
+    """Minimal KEY=VALUE loader for the repo's `.env` (existing env vars win)."""
+    path = path or (REPO_ROOT / ".env")
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def _chat_url(base: str) -> str:
+    base = base.rstrip("/")
+    if base.endswith("/chat/completions"):
+        return base
+    if base.endswith("/v1"):
+        return base + "/chat/completions"
+    return base + "/v1/chat/completions"
+
+
+_REMOTE_MODEL_CACHE: dict[str, str] = {}
+
+
+def _remote_model(base: str, api_key: str | None, timeout: float) -> str:
+    """Model name from FRAUDSCOPE_LLM_MODEL, else the first model the server lists."""
+    if os.environ.get(ENV_MODEL):
+        return os.environ[ENV_MODEL]
+    if base in _REMOTE_MODEL_CACHE:
+        return _REMOTE_MODEL_CACHE[base]
+    url = _chat_url(base).removesuffix("/chat/completions") + "/models"
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {api_key}"} if api_key else {})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        name = json.loads(resp.read().decode("utf-8"))["data"][0]["id"]
+    _REMOTE_MODEL_CACHE[base] = name
+    return name
 RANDOM_SEED = 42
 
 
@@ -88,6 +141,8 @@ class LLMClient:
         prompt: str,
         system_prompt: str,
         api_key: str | None = None,
+        model: str | None = None,
+        timeout: float | None = None,
     ) -> str:
         """POST an OpenAI-compatible chat payload and extract assistant text."""
         messages: list[dict[str, str]] = []
@@ -96,7 +151,7 @@ class LLMClient:
         messages.append({"role": "user", "content": prompt})
 
         payload = {
-            "model": self.config.model_version,
+            "model": model or self.config.model_version,
             "messages": messages,
             "temperature": self.config.temperature,
             "top_p": self.config.top_p,
@@ -108,7 +163,7 @@ class LLMClient:
             headers["Authorization"] = f"Bearer {api_key}"
 
         req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
+        with urllib.request.urlopen(req, timeout=timeout or self.config.timeout_seconds) as resp:
             raw = resp.read().decode("utf-8")
 
         parsed = json.loads(raw)
@@ -288,8 +343,30 @@ class LLMClient:
         content: str | None = None
         mode = "deterministic_stub"
         errors: list[str] = []
+        remote_model: str | None = None
 
-        if self.config.local_endpoint:
+        remote = os.environ.get(ENV_ENDPOINT)
+        if remote:
+            api_key = os.environ.get(ENV_KEY)
+            timeout = float(os.environ.get(ENV_TIMEOUT, "180"))
+            for attempt in range(4):  # transient errors / cold starts: back off and retry
+                try:
+                    remote_model = _remote_model(remote, api_key, timeout)
+                    content = self._call_http_endpoint(
+                        endpoint=_chat_url(remote), prompt=prompt, system_prompt=system_prompt,
+                        api_key=api_key, model=remote_model, timeout=timeout,
+                    )
+                    mode = "remote_http"
+                    break
+                except (urllib.error.URLError, TimeoutError, ValueError, OSError, KeyError) as exc:
+                    errors.append(f"remote_http[{attempt}]: {exc}")
+                    if isinstance(exc, urllib.error.HTTPError) and exc.code in (400, 401, 403, 404):
+                        break  # configuration error: retrying will not help
+                    time.sleep(2 ** attempt)
+            if content is None and os.environ.get(ENV_STRICT) == "1":
+                raise RuntimeError(f"Remote LLM failed and {ENV_STRICT}=1: {errors}")
+
+        if content is None and self.config.local_endpoint:
             try:
                 content = self._call_http_endpoint(
                     endpoint=self.config.local_endpoint,
@@ -341,7 +418,7 @@ class LLMClient:
         response = LLMResponse(
             content=content,
             mode=mode,
-            model_version=self.config.model_version,
+            model_version=remote_model if mode == "remote_http" and remote_model else self.config.model_version,
             prompt_version=self.config.prompt_version,
             seed=self.config.seed,
             latency_ms=latency_ms,

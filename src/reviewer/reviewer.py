@@ -49,8 +49,12 @@ def _extract_current_txn(
     history_df: pd.DataFrame,
 ) -> dict[str, object]:
     """Extract `step`, `amount`, `type`, `nameOrig`, `nameDest` from a case dict or history."""
-    for nested_key in ("current_txn", "transaction", "transaction_summary"):
-        nested = case_dict.get(nested_key)
+    summaries_for_txn = case_dict.get("tool_summaries")
+    for nested_key in ("current_txn", "transaction", "transaction_summary", "tool_summaries.current_txn"):
+        if nested_key == "tool_summaries.current_txn":
+            nested = summaries_for_txn.get("current_txn") if isinstance(summaries_for_txn, Mapping) else None
+        else:
+            nested = case_dict.get(nested_key)
         if isinstance(nested, Mapping) and all(
             k in nested for k in ("step", "amount", "nameOrig", "nameDest")
         ):

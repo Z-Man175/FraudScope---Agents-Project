@@ -2,7 +2,7 @@
 
 **Transaction monitoring with agentic fraud investigation and verified, blockchain-anchored memory.**
 
-An organisation uploads its transactions (or streams them in through an API). FraudScope checks them hour by
+An organisation uploads its transactions. FraudScope checks them hour by
 hour and reports which records look like fraud, when they happened, which accounts are involved, why the
 agents think so, and how confident they are. Analysts confirm or dismiss each flag, and their decisions become
 verified cases the agents consult next time.
@@ -45,8 +45,8 @@ src/
   chain/                  in-process contract mirror + web3 client             (Jana)
   evaluation/             harness, metrics, integrity evaluation, reports      (Jana)
   pattern_agent_youssef/  Youssef's standalone pattern agent (see below)
-  monitor/                live monitor: column mapping, scoring with the trained
-                          models, hour-by-hour replay, live ingest, decisions
+  monitor/                monitor: column mapping, scoring with the trained
+                          models, hour-by-hour replay, analyst decisions
   api/                    FastAPI backend for the dashboard and the monitor API
   cli.py                  one command to run every stage
 contracts/                FraudMemoryRegistry.sol (Hardhat project)
@@ -132,20 +132,13 @@ Open http://127.0.0.1:8000. The **Monitor** section is the product:
   pattern score, ranking score) and the full investigation. It can be compared with the earlier activity of
   the same accounts in a monitoring run, and "a known fraud" / "a normal transfer" fill the form with a real
   transaction from that run.
-- **Live feed API**: open a feed and push transactions from your own system:
-
-  ```powershell
-  curl.exe -X POST http://127.0.0.1:8000/api/monitor/streams/<feed-id>/transactions -H "Content-Type: application/json" -d '{\"transactions\": [{\"timestamp\": \"2026-05-01T09:14:00\", \"type\": \"TRANSFER\", \"amount\": 181000, \"nameOrig\": \"C1305486145\", \"nameDest\": \"C553264065\"}]}'
-  ```
-
 How a transaction is judged: the monitor adds no detection logic of its own. It treats each hour of data
 as one batch and runs the team's stages on it, with the models and settings the pipeline trained and chose:
 Ziad's leak-free features and anomaly blend (`w * to_unit_rank(gb) + (1 - w) * to_unit_rank(iso)`),
 Youssef's pattern detectors (an event becomes visible at the hour it completes), Ziad's `rank_candidates`
 with the validated alpha, then the top transactions of the hour (the investigation budget) go to Rina's
 investigator, Freedy's reviewer and Jana's verified memory (Setup D). Nothing from a later hour is used to
-judge an earlier transaction, and live-pushed transactions get exactly the same model scores as the same
-rows replayed from a file.
+judge an earlier transaction.
 
 The monitor needs trained models, so run the pipeline once first. Its state lives in `outputs/monitor/`
 (uploads, per-run results, memory database and a file-backed chain mirror). Set
@@ -154,6 +147,11 @@ The monitor needs trained models, so run the pipeline once first. Its state live
 The **Research** and **Trust** sections show the offline study: pipeline status and live log, ranked
 candidates (each can be investigated live), every case, pattern events, the verified memory, chain integrity
 results and the A–D comparison.
+
+`serve` reads `.env` (the LLM endpoint and key) and wakes the endpoint at start-up, so the first
+investigation is not a cold start; if the LLM cannot be reached a case falls back to the offline stub and says
+so. The Research and Trust pages read the evaluation from `reports/results/`, or from the newest finished run
+folder inside it (for example `reports/results/qwen_test_k60`); set `FRAUDSCOPE_RESULTS_DIR` to pick one.
 
 For frontend development with hot reload, run `python -m src.cli serve` and, in a second terminal,
 `cd frontend; npm run dev`, then open http://localhost:5173 (API calls are proxied to port 8000).

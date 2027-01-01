@@ -1,0 +1,67 @@
+{
+  "new_detector": "fan_in (>= 3 different senders -> one recipient within 24 steps, TRANSFER)",
+  "files_changed_downstream": 0,
+  "existing_detector_events": {
+    "burst": 5,
+    "repeated_recipient": 7,
+    "account_chain": 9
+  },
+  "events_with_new_detector": {
+    "account_chain": 9,
+    "repeated_recipient": 7,
+    "burst": 5,
+    "fan_in": 5
+  },
+  "existing_events_unchanged": true,
+  "fan_in_events": 5,
+  "fan_in_transactions": 18,
+  "fan_in_fraud_transactions": 0,
+  "traced_cases": [
+    {
+      "txn_id": "SYN_0003658",
+      "isFraud": 0,
+      "pattern_types_in_case": "fan_in,repeated_recipient",
+      "claim": "The transaction SYN_0003658 is fraudulent.",
+      "reviewer_verdict": "reject",
+      "status": "REJECTED_FALSE_POSITIVE",
+      "final_label": 0
+    },
+    {
+      "txn_id": "SYN_0003659",
+      "isFraud": 0,
+      "pattern_types_in_case": "fan_in,repeated_recipient",
+      "claim": "The transaction SYN_0003659 is fraudulent.",
+      "reviewer_verdict": "reject",
+      "status": "REJECTED_FALSE_POSITIVE",
+      "final_label": 0
+    },
+    {
+      "txn_id": "SYN_0003661",
+      "isFraud": 0,
+      "pattern_types_in_case": "fan_in,repeated_recipient",
+      "claim": "Fraudulent activity is likely due to repeated transfers between C_SYN_TENANT_001_01 and C_SYN_LANDLORD_001 within a short period.",
+      "reviewer_verdict": "approve",
+      "status": "APPROVED_FOR_ALERT",
+      "final_label": 0
+    }
+  ],
+  "memory_counts": {
+    "eligible": 3,
+    "pending_anchor": 0,
+    "superseded": 0,
+    "quarantined": 0,
+    "rejected": 0,
+    "analyst_queue": 0,
+    "alerts": 0
+  },
+  "retrieved_for_new_fan_in_query": [
+    {
+      "case_id": "CASE_SYN_0003658",
+      "why": null
+    }
+  ],
+  "integrity_ok": true,
+  "llm_modes": [
+    "remote_http"
+  ]
+}

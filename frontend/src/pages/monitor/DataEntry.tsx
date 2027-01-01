@@ -2,7 +2,6 @@ import { type FormEvent, useState } from "react";
 import { type EntryResult, type StreamSummary, api } from "../../api";
 import { Badge, Card, ErrorNote, KeyVals, PageHeader, fmt } from "../../components/ui";
 import { useApi } from "../../hooks";
-import { href } from "../../router";
 import { CaseBody } from "../CaseDetail";
 import { Accounts, Confidence, VerdictBadge, when } from "./common";
 
@@ -260,9 +259,6 @@ function EntryVerdict({ r, label }: { r: EntryResult; label: number | null }) {
       </div>
       <h2 className="section-title">The agents' investigation</h2>
       <CaseBody record={r.record} explanation={r.explanation} />
-      <p className="subtle" style={{ marginTop: 18 }}>
-        Want to keep watching these accounts? <a href={href("connect")}>Open a live feed</a> and push their transactions as they happen.
-      </p>
     </section>
   );
 }

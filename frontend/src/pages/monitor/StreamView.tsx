@@ -4,7 +4,6 @@ import { Card, ErrorNote, Loading, Stat, fmt } from "../../components/ui";
 import { useApi } from "../../hooks";
 import { href } from "../../router";
 import { AlertFeed, HourlyChart, Progress, StatusPill, isActive, streamClock } from "./common";
-import { IngestSnippet } from "./Connect";
 
 export default function StreamView({ sid }: { sid: string }) {
   const [poll, setPoll] = useState(1500);
@@ -33,7 +32,7 @@ export default function StreamView({ sid }: { sid: string }) {
     <>
       <header className="page-header stream-header">
         <p className="eyebrow">
-          <a href={href("")}>Monitor</a> / {s.kind === "live" ? "Live feed" : "Replay"}
+          <a href={href("")}>Monitor</a> / Replay
         </p>
         <div className="stream-title">
           <h1 tabIndex={-1}>{s.name}</h1>
@@ -116,13 +115,6 @@ export default function StreamView({ sid }: { sid: string }) {
               <AlertFeed sid={sid} rows={data.feed} hasLabels={s.has_labels} />
             </Card>
           </div>
-          {s.kind === "live" && (
-            <div className="grid">
-              <Card title="Push transactions to this feed" span={3}>
-                <IngestSnippet sid={sid} />
-              </Card>
-            </div>
-          )}
         </>
       )}
     </>

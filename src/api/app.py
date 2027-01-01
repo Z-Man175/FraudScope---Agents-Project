@@ -353,6 +353,10 @@ class _MemoryHandle:
                     chain, mode = c, "chain"
             except Exception:
                 chain, mode = None, "off"
+        elif chain_name == "file_mirror" and info.get("chain_file") and Path(str(info["chain_file"])).exists():
+            from src.chain.backend import FileMirrorChain
+
+            chain, mode = FileMirrorChain(str(info["chain_file"]), verifiers={"ground_truth_oracle"}), "chain"
         self.verified = mode == "chain"
         self.chain_name = chain_name
         policy = MemoryPolicy(authorized_verifiers={"ground_truth_oracle", "confirmation_oracle"})

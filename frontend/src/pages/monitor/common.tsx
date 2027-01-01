@@ -12,7 +12,11 @@ export function when(iso: string | null | undefined, step: number | null | undef
 }
 
 export function streamClock(s: StreamSummary): string {
-  if (s.current_step == null) return s.status === "preparing" ? "Preparing" : "Not started";
+  if (s.current_step == null) {
+    if (s.status === "preparing") return "Preparing";
+    if (s.status === "running") return "Checking hour 1";  // the agents are investigating the first hour
+    return "Not started";
+  }
   if (s.start_time) {
     const t = new Date(new Date(s.start_time + (s.start_time.endsWith("Z") ? "" : "Z")).getTime() + (s.current_step - 1) * 3600_000);
     return t.toISOString().replace("T", " ").slice(0, 16);

@@ -37,7 +37,7 @@ function VersionHistory({ caseId }: { caseId: string }) {
 function Search() {
   const [txn, setTxn] = useState("");
   const [text, setText] = useState("");
-  const [res, setRes] = useState<{ hits: MemoryHint[]; ms: number }>();
+  const [res, setRes] = useState<{ hits: MemoryHint[]; ms: number; query?: Record<string, unknown> }>();
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
   const go = async (e: React.FormEvent) => {
@@ -74,6 +74,8 @@ function Search() {
         <>
           <p className="subtle">
             {res.hits.length} verified hit{res.hits.length === 1 ? "" : "s"} in {res.ms} ms. Only confirmed cases from before the query's step are eligible.
+            {res.hits.length === 0 && String(res.query?.pattern_types ?? "").includes("account_chain") &&
+              " Account chains are the held-out pattern: they are never stored in memory, so the agents' handling of an unseen pattern can be tested."}
           </p>
           {res.hits.map((h) => (
             <article className="hint" key={`${h.case_id}-${h.version}`}>
@@ -119,12 +121,6 @@ export default function Memory() {
         </Card>
       ) : (
         <>
-          {!data.verified_against_chain && (
-            <p className="note" style={{ marginBottom: 18 }}>
-              This store was anchored on the in-process contract mirror ({data.chain}), which is not kept after the run. Records are
-              shown, but they are not re-checked against a chain here. Run the evaluate stage with the Web3 chain to verify live.
-            </p>
-          )}
           <div className="stats">
             <Stat label="Eligible" value={data.counts?.eligible ?? 0} tone="teal" />
             <Stat label="Superseded" value={data.counts?.superseded ?? 0} />

@@ -279,7 +279,7 @@ export interface StreamCounts {
 export interface StreamSummary {
   id: string;
   name: string;
-  kind: "replay" | "live";
+  kind: "replay";
   created_at: string;
   status: StreamStatus;
   phase: string;
@@ -483,8 +483,6 @@ export const api = {
     usePaysim: () => request<UploadInfo>("/api/monitor/uploads/paysim", { method: "POST" }),
     createStream: (body: { upload_id: string; mapping: ColumnMapping; name?: string; start_time?: string | null; speed: number; max_cases_per_hour: number }) =>
       request<StreamSummary>("/api/monitor/streams", { method: "POST", body: JSON.stringify(body) }),
-    createLive: (body: { name: string; start_time?: string | null; max_cases_per_hour: number }) =>
-      request<StreamSummary>("/api/monitor/live", { method: "POST", body: JSON.stringify(body) }),
     stream: (sid: string, feed = 25) => request<{ stream: StreamSummary; series: HourPoint[]; feed: AlertRow[] }>(`/api/monitor/streams/${encodeURIComponent(sid)}${qs({ feed })}`),
     control: (sid: string, action: "pause" | "resume" | "stop") =>
       request<StreamSummary>(`/api/monitor/streams/${encodeURIComponent(sid)}/control`, { method: "POST", body: JSON.stringify({ action }) }),
