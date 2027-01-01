@@ -1,17 +1,24 @@
-#NEW: json is used to write the metadata file; joblib is used to save the trained models
+# NEW: json is used to write the metadata file; joblib is used to save the trained models
 import json
+import os
 from pathlib import Path
+import shutil
+import time
 import joblib
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
-from sklearn.ensemble import HistGradientBoostingClassifier, IsolationForest
+from sklearn.ensemble import (
+    HistGradientBoostingClassifier,
+    IsolationForest,
+    RandomForestClassifier,
+)
 from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RANDOM_SEED = 42
 
-#CHANGED: added the six rolling-window count features created in features.py
+# CHANGED: added the six rolling-window count features created in features.py
 FEATURE_COLS = [
     "amount",
     "log_amount",
@@ -31,17 +38,26 @@ FEATURE_COLS = [
     "dest_in_cnt_24",
 ]
 
-#NEW: K values reported for precision@K / recall@K
+# NEW: K values reported for precision@K / recall@K
 REPORT_KS = (100, 500, 1000, 5000)
 
-#NEW: how many top-ranked transactions go into the candidate file
-#PLACEHOLDER: set this from the LLM call budget and check recall@K on validation
+# NEW: how many top-ranked transactions go into the candidate file
+# PLACEHOLDER: set this from the LLM call budget and check recall@K on validation
 CANDIDATE_K = 500
+
+# NEW: RF hyperparameters verified on the leak-free split
+RF_N_ESTIMATORS = 150
+RF_MAX_DEPTH = 16
+ISO_MAX_TRAIN_ROWS = 250_000
 
 
 def load_split(processed_dir: Path, split: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
     df = pd.read_parquet(processed_dir / f"{split}_features.parquet")
-    X = df[FEATURE_COLS].fillna(-1.0)
+    X = (
+        df[FEATURE_COLS]
+        .replace([np.inf, -np.inf], np.nan)
+        .fillna(-1.0)
+    )
     y = df["isFraud"].astype(int)
     return df, X, y
 
@@ -62,8 +78,6 @@ def evaluate_binary(y_true: pd.Series, probs: np.ndarray, threshold: float = 0.5
     }
 
 
-#NEW: searches for the probability threshold that gives the best F1 on the validation set,
-#because the fixed 0.5 threshold is arbitrary for a class-weighted model
 def tune_threshold_f1(y_true: pd.Series, probs: np.ndarray) -> tuple[float, dict[str, float]]:
     y_arr = np.asarray(y_true, dtype=int)
     probs_arr = np.asarray(probs, dtype=float)
@@ -97,8 +111,6 @@ def tune_threshold_f1(y_true: pd.Series, probs: np.ndarray) -> tuple[float, dict
     return best_threshold, best_metrics
 
 
-#NEW: precision@K and recall@K for a score column. Precision@K = fraud share among the K
-#highest-scored rows; recall@K = share of all fraud found in those K rows
 def precision_recall_at_k(
     df: pd.DataFrame, score_col: str, ks: tuple[int, ...] = REPORT_KS
 ) -> dict[str, dict[str, float]]:
@@ -114,12 +126,25 @@ def precision_recall_at_k(
     return result
 
 
+def _ensure_windows_loky_env() -> None:
+    if os.name == "nt" and not os.environ.get("LOKY_MAX_CPU_COUNT"):
+        cpu_count = os.cpu_count() or 4
+        os.environ["LOKY_MAX_CPU_COUNT"] = str(cpu_count)
+
+
 def run_anomaly_agent(
     processed_dir: Path = REPO_ROOT / "data" / "processed",
     out_dir: Path = REPO_ROOT / "outputs" / "anomaly",
+    model_backend: str = "rf",
+    write_legacy_gb_alias: bool = True,
 ) -> None:
-    #CHANGED: both folders are converted to Path first, so strings also work
-    #(before, only out_dir.mkdir was called directly on the argument)
+    """Train and score the anomaly agent.
+
+    model_backend:
+      - "rf": RandomForestClassifier (verified final default)
+      - "hgb": HistGradientBoostingClassifier (fast-retrain fallback)
+    """
+    _ensure_windows_loky_env()
     processed_dir = Path(processed_dir)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -128,46 +153,70 @@ def run_anomaly_agent(
     df_val, X_val, y_val = load_split(processed_dir, "val")
     df_test, X_test, y_test = load_split(processed_dir, "test")
 
-    # Class-weighted supervised model (Setup A baseline + supervised anomaly signal)
-    pos_weight = (y_train == 0).sum() / max((y_train == 1).sum(), 1)
-    sample_weights = np.where(y_train == 1, pos_weight, 1.0)
+    t0 = time.perf_counter()
+    if model_backend == "rf":
+        sup_model = RandomForestClassifier(
+            n_estimators=RF_N_ESTIMATORS,
+            max_depth=RF_MAX_DEPTH,
+            class_weight="balanced_subsample",
+            random_state=RANDOM_SEED,
+            n_jobs=-1,
+        )
+        sup_model.fit(X_train, y_train)
+        primary_artifact_name = "rf_model.joblib"
+    elif model_backend == "hgb":
+        pos_weight = (y_train == 0).sum() / max((y_train == 1).sum(), 1)
+        sample_weights = np.where(y_train == 1, pos_weight, 1.0)
+        sup_model = HistGradientBoostingClassifier(
+            random_state=RANDOM_SEED,
+            max_iter=200,
+            learning_rate=0.05,
+        )
+        sup_model.fit(X_train, y_train, sample_weight=sample_weights)
+        primary_artifact_name = "gb_model.joblib"
+    else:
+        raise ValueError(f"Unsupported model_backend: {model_backend!r}")
+    sup_fit_s = time.perf_counter() - t0
 
-    gb_model = HistGradientBoostingClassifier(
-        random_state=RANDOM_SEED,
-        max_iter=200,
-        learning_rate=0.05,
-    )
-    gb_model.fit(X_train, y_train, sample_weight=sample_weights)
+    # Unsupervised Isolation Forest detector (capped on large train sets for speed)
+    if len(X_train) > ISO_MAX_TRAIN_ROWS:
+        rng = np.random.default_rng(RANDOM_SEED)
+        iso_idx = rng.choice(len(X_train), size=ISO_MAX_TRAIN_ROWS, replace=False)
+        X_iso_train = X_train.iloc[iso_idx]
+    else:
+        X_iso_train = X_train
 
-    # Unsupervised Isolation Forest detector
+    t1 = time.perf_counter()
     iso_model = IsolationForest(
         n_estimators=200,
         contamination="auto",
         random_state=RANDOM_SEED,
         n_jobs=-1,
     )
-    iso_model.fit(X_train)
+    iso_model.fit(X_iso_train)
+    iso_fit_s = time.perf_counter() - t1
 
-    #NEW: save both trained models so scoring can be re-run later without retraining
-    joblib.dump(gb_model, out_dir / "gb_model.joblib")
+    primary_path = out_dir / primary_artifact_name
+    joblib.dump(sup_model, primary_path)
     joblib.dump(iso_model, out_dir / "iso_model.joblib")
 
-    val_gb_prob = gb_model.predict_proba(X_val)[:, 1]
+    # Keep legacy gb_model.joblib alias so existing monitor/API loaders don't break
+    if write_legacy_gb_alias and primary_artifact_name != "gb_model.joblib":
+        shutil.copyfile(primary_path, out_dir / "gb_model.joblib")
+
+    val_sup_prob = sup_model.predict_proba(X_val)[:, 1]
     val_iso_score = -iso_model.decision_function(X_val)
 
-    #CHANGED: renamed from val_metrics to val_metrics_default, and a second, tuned-threshold
-    #evaluation was added next to it (best_threshold is also used for setup_a_pred below)
-    val_metrics_default = evaluate_binary(y_val, val_gb_prob, threshold=0.5)
-    best_threshold, val_metrics_tuned = tune_threshold_f1(y_val, val_gb_prob)
+    val_metrics_default = evaluate_binary(y_val, val_sup_prob, threshold=0.5)
+    best_threshold, val_metrics_tuned = tune_threshold_f1(y_val, val_sup_prob)
     val_iso_prauc = float(average_precision_score(y_val, val_iso_score))
 
-    print("=== Setup A Supervised Classifier (Val @ 0.5) ===")
+    print(f"=== Setup A Supervised ({model_backend}) Val @ 0.5 ===")
     print(
         f"PR-AUC: {val_metrics_default['pr_auc']:.4f} | Prec: {val_metrics_default['precision']:.4f} | "
         f"Recall: {val_metrics_default['recall']:.4f} | F1: {val_metrics_default['f1']:.4f}"
     )
-    #NEW: prints the metrics at the tuned threshold as well
-    print(f"=== Setup A Supervised Classifier (Val @ tuned threshold={best_threshold:.4f}) ===")
+    print(f"=== Setup A Supervised ({model_backend}) Val @ tuned threshold={best_threshold:.4f} ===")
     print(
         f"PR-AUC: {val_metrics_tuned['pr_auc']:.4f} | Prec: {val_metrics_tuned['precision']:.4f} | "
         f"Recall: {val_metrics_tuned['recall']:.4f} | F1: {val_metrics_tuned['f1']:.4f}"
@@ -175,13 +224,13 @@ def run_anomaly_agent(
     print(f"Isolation Forest Val PR-AUC: {val_iso_prauc:.4f}")
 
     # Tune rank-average weight w on validation using PR-AUC
-    val_gb_r = to_unit_rank(val_gb_prob)
+    val_sup_r = to_unit_rank(val_sup_prob)
     val_iso_r = to_unit_rank(val_iso_score)
 
     best_w = 1.0
     best_blend_prauc = -1.0
     for w in np.linspace(0.0, 1.0, 21):
-        blend = w * val_gb_r + (1.0 - w) * val_iso_r
+        blend = w * val_sup_r + (1.0 - w) * val_iso_r
         score = float(average_precision_score(y_val, blend))
         if score > best_blend_prauc:
             best_blend_prauc = score
@@ -189,17 +238,13 @@ def run_anomaly_agent(
 
     print(f"Best Val Rank Blend w={best_w:.2f} | Val Blend PR-AUC: {best_blend_prauc:.4f}")
 
-    #NEW: collects precision@K / recall@K for each split and score column
     at_k_by_split: dict[str, dict] = {}
 
-    # Export scored tables for val and test
     for split_name, df_part, X_part in [("val", df_val, X_val), ("test", df_test, X_test)]:
-        gb_prob = gb_model.predict_proba(X_part)[:, 1]
+        sup_prob = sup_model.predict_proba(X_part)[:, 1]
         iso_score = -iso_model.decision_function(X_part)
-        combined_score = best_w * to_unit_rank(gb_prob) + (1.0 - best_w) * to_unit_rank(iso_score)
+        combined_score = best_w * to_unit_rank(sup_prob) + (1.0 - best_w) * to_unit_rank(iso_score)
 
-        #CHANGED: the output table gets three new columns: txn_id and type (so later stages can
-        #identify the transaction) and setup_a_pred (the 0/1 Setup A prediction at the tuned threshold)
         out_df = pd.DataFrame({
             "txn_id": df_part["txn_id"].values,
             "step": df_part["step"].values,
@@ -208,8 +253,8 @@ def run_anomaly_agent(
             "nameDest": df_part["nameDest"].values,
             "amount": df_part["amount"].values,
             "isFraud": df_part["isFraud"].values,
-            "setup_a_gb_prob": gb_prob,
-            "setup_a_pred": (gb_prob >= best_threshold).astype(int),
+            "setup_a_gb_prob": sup_prob,
+            "setup_a_pred": (sup_prob >= best_threshold).astype(int),
             "iso_anomaly_score": iso_score,
             "combined_anomaly_score": combined_score,
         })
@@ -217,8 +262,6 @@ def run_anomaly_agent(
         out_df.to_parquet(out_path, index=False)
         print(f"Saved {out_path} ({len(out_df)} rows)")
 
-        #NEW: precision@K / recall@K for the three scores. K is chosen on validation only;
-        #the test numbers are reported, never used for tuning
         at_k = {
             col: precision_recall_at_k(out_df, col)
             for col in ["setup_a_gb_prob", "iso_anomaly_score", "combined_anomaly_score"]
@@ -228,23 +271,22 @@ def run_anomaly_agent(
         for k, vals in at_k["combined_anomaly_score"].items():
             print(f"  K={k:>5s} | precision={vals['precision']:.4f} | recall={vals['recall']:.4f}")
 
-        #NEW: top-K candidate file (highest combined score), for the investigation stage
-        #This simple version will later be replaced by the ranking step that also uses
-        #the pattern agent's flags
         topk_path = out_dir / f"{split_name}_anomaly_topk.parquet"
-        out_df.nlargest(CANDIDATE_K, "combined_anomaly_score").to_parquet(
-            topk_path, index=False
-        )
+        out_df.nlargest(CANDIDATE_K, "combined_anomaly_score").to_parquet(topk_path, index=False)
         print(f"Saved {topk_path} (top {min(CANDIDATE_K, len(out_df))} rows)")
 
-    #NEW: metadata file with everything needed to reproduce and compare runs (seed, features,
-    #blend weight, thresholds, validation metrics, precision/recall@K)
     metadata = {
         "random_seed": RANDOM_SEED,
+        "supervised_backend": model_backend,
+        "primary_model_artifact": primary_artifact_name,
         "feature_cols": list(FEATURE_COLS),
         "best_blend_weight_w": best_w,
         "setup_a_threshold": best_threshold,
         "candidate_k": CANDIDATE_K,
+        "timing_s": {
+            "supervised_fit": round(sup_fit_s, 3),
+            "iso_fit": round(iso_fit_s, 3),
+        },
         "val_metrics": {
             "setup_a_pr_auc": val_metrics_tuned["pr_auc"],
             "setup_a_precision_tuned": val_metrics_tuned["precision"],
