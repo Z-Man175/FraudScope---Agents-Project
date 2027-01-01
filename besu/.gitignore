@@ -1,0 +1,4 @@
+# contains private keys
+network/
+# portable Besu + Java 21 (downloaded, not committed)
+tools/

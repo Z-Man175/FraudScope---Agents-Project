@@ -1,0 +1,63 @@
+# Four-validator Besu QBFT network (permissioned demo).
+#   1. python besu/setup_network.py --docker  (keys, genesis, bootnode, args)
+#   (Without Docker use besu/start_network.ps1 instead, see docs/JANA_SETUP.md.)
+#   2. docker compose -f besu/docker-compose.yml up -d
+#   3. RPC on http://127.0.0.1:8545 (validator1)
+#
+# Four containers on one laptop SIMULATE four organizations. They are not four independent
+# banks: real protection needs separate operators, separate keys and agreed governance.
+# QBFT with 4 validators tolerates 1 faulty validator.
+x-besu: &besu
+  image: hyperledger/besu:24.10.0
+  restart: unless-stopped
+
+services:
+  validator1:
+    <<: *besu
+    entrypoint: ["/bin/sh", "-c", "besu $$(cat /config/args) --p2p-host=172.16.240.11"]
+    volumes:
+      - ./network/genesis.json:/config/genesis.json:ro
+      - ./network/args:/config/args:ro
+      - ./network/keys/validator1:/keys:ro
+    ports: ["8545:8545"]
+    networks: {fraudscope-qbft: {ipv4_address: 172.16.240.11}}
+
+  validator2:
+    <<: *besu
+    entrypoint: ["/bin/sh", "-c", "besu $$(cat /config/args) --p2p-host=172.16.240.12 --bootnodes=$$(cat /config/bootnode)"]
+    volumes:
+      - ./network/genesis.json:/config/genesis.json:ro
+      - ./network/args:/config/args:ro
+      - ./network/bootnode:/config/bootnode:ro
+      - ./network/keys/validator2:/keys:ro
+    depends_on: [validator1]
+    networks: {fraudscope-qbft: {ipv4_address: 172.16.240.12}}
+
+  validator3:
+    <<: *besu
+    entrypoint: ["/bin/sh", "-c", "besu $$(cat /config/args) --p2p-host=172.16.240.13 --bootnodes=$$(cat /config/bootnode)"]
+    volumes:
+      - ./network/genesis.json:/config/genesis.json:ro
+      - ./network/args:/config/args:ro
+      - ./network/bootnode:/config/bootnode:ro
+      - ./network/keys/validator3:/keys:ro
+    depends_on: [validator1]
+    networks: {fraudscope-qbft: {ipv4_address: 172.16.240.13}}
+
+  validator4:
+    <<: *besu
+    entrypoint: ["/bin/sh", "-c", "besu $$(cat /config/args) --p2p-host=172.16.240.14 --bootnodes=$$(cat /config/bootnode)"]
+    volumes:
+      - ./network/genesis.json:/config/genesis.json:ro
+      - ./network/args:/config/args:ro
+      - ./network/bootnode:/config/bootnode:ro
+      - ./network/keys/validator4:/keys:ro
+    depends_on: [validator1]
+    networks: {fraudscope-qbft: {ipv4_address: 172.16.240.14}}
+
+networks:
+  fraudscope-qbft:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.16.240.0/24

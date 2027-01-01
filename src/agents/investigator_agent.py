@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 import json
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 import numpy as np
 import pandas as pd
 
@@ -186,6 +186,67 @@ def _strict_past(df: pd.DataFrame, max_step: int) -> pd.DataFrame:
     return df[df["step"] < int(max_step)]
 
 
+# ---------------------------------------------------------------------------
+# Account index (speed only). On the full PaySim history every tool used to copy all ~6M past
+# rows and re-convert both account columns to strings just to find one account's rows (~37 s per
+# case). The index is built once per history frame and returns exactly the rows, in exactly the
+# order, that `_strict_past(df, max_step)` followed by the account filter returns.
+# ---------------------------------------------------------------------------
+_INDEX_MIN_ROWS = 20_000  # small frames keep the plain pandas path
+_INDEX_CACHE: dict[int, tuple[Any, "_HistoryIndex"]] = {}
+
+
+class _HistoryIndex:
+    def __init__(self, df: pd.DataFrame) -> None:
+        self.n = len(df)
+        self.step = df["step"].to_numpy()
+        self.min_step = int(self.step.min()) if self.n else 0
+        orig = df["nameOrig"].astype(str)
+        dest = df["nameDest"].astype(str)
+        self.orig = orig.to_numpy()
+        self.dest = dest.to_numpy()
+        codes, uniques = pd.factorize(pd.concat([orig, dest], ignore_index=True))
+        self.code_of = dict(zip(uniques.tolist(), range(len(uniques))))
+        co, cd = codes[: self.n], codes[self.n :]
+        self.so = np.argsort(co, kind="stable")
+        self.sd = np.argsort(cd, kind="stable")
+        self.co_sorted, self.cd_sorted = co[self.so], cd[self.sd]
+
+    def _side(self, accounts: Iterable[str], sorted_codes: np.ndarray, order: np.ndarray) -> np.ndarray:
+        codes = np.array(sorted({self.code_of[c] for c in map(str, accounts) if c in self.code_of}), dtype=np.int64)
+        if codes.size == 0:
+            return np.zeros(0, dtype=np.int64)
+        lo = np.searchsorted(sorted_codes, codes, side="left")
+        hi = np.searchsorted(sorted_codes, codes, side="right")
+        parts = [order[a:b] for a, b in zip(lo, hi) if b > a]
+        return np.concatenate(parts) if parts else np.zeros(0, dtype=np.int64)
+
+    def rows(self, accounts: Iterable[str], max_step: int, as_orig: bool = True, as_dest: bool = True) -> np.ndarray:
+        """Sorted row positions where the account is sender and/or receiver and step < max_step."""
+        accounts = list(accounts)
+        parts = []
+        if as_orig:
+            parts.append(self._side(accounts, self.co_sorted, self.so))
+        if as_dest:
+            parts.append(self._side(accounts, self.cd_sorted, self.sd))
+        pos = np.unique(np.concatenate(parts)) if parts else np.zeros(0, dtype=np.int64)
+        return pos[self.step[pos] < int(max_step)]
+
+
+def _history_index(df: pd.DataFrame) -> "_HistoryIndex | None":
+    if len(df) < _INDEX_MIN_ROWS or not {"step", "nameOrig", "nameDest"}.issubset(df.columns):
+        return None
+    hit = _INDEX_CACHE.get(id(df))
+    if hit is not None and hit[0]() is df and hit[1].n == len(df):
+        return hit[1]
+    import weakref
+
+    _INDEX_CACHE.clear()  # one history frame at a time keeps memory bounded
+    idx = _HistoryIndex(df)
+    _INDEX_CACHE[id(df)] = (weakref.ref(df), idx)
+    return idx
+
+
 def _analyze_periodicity(steps: np.ndarray, amounts: np.ndarray) -> dict[str, object]:
     """Check whether sorted transaction steps exhibit consistent periodic cadence.
 
@@ -249,10 +310,17 @@ def query_account_history(
     max_step: int,
 ) -> dict[str, object]:
     """Summarize strictly past (`step < max_step`) transaction history for an account."""
-    past = _strict_past(df, max_step)
-    orig_mask = past["nameOrig"].astype(str) == str(account_id)
-    dest_mask = past["nameDest"].astype(str) == str(account_id)
-    acct_df = past[orig_mask | dest_mask]
+    idx = _history_index(df)
+    if idx is not None:
+        acct_df = df.iloc[idx.rows([account_id], max_step)]
+        out_src = df.iloc[idx.rows([account_id], max_step, as_dest=False)]
+        in_src = df.iloc[idx.rows([account_id], max_step, as_orig=False)]
+    else:
+        past = _strict_past(df, max_step)
+        orig_mask = past["nameOrig"].astype(str) == str(account_id)
+        dest_mask = past["nameDest"].astype(str) == str(account_id)
+        acct_df = past[orig_mask | dest_mask]
+        out_src, in_src = past[orig_mask], past[dest_mask]
 
     if acct_df.empty:
         return {
@@ -275,8 +343,8 @@ def query_account_history(
         }
 
     acct_df = acct_df.sort_values(["step"], kind="mergesort")
-    out_df = past[orig_mask].sort_values(["step"], kind="mergesort")
-    in_df = past[dest_mask].sort_values(["step"], kind="mergesort")
+    out_df = out_src.sort_values(["step"], kind="mergesort")
+    in_df = in_src.sort_values(["step"], kind="mergesort")
 
     out_amts = out_df["amount"].to_numpy(dtype=np.float64)
     # Analyze periodicity on outgoing history when available so incoming deposits do not
@@ -336,8 +404,12 @@ def query_recipient_history(
     max_step: int,
 ) -> dict[str, object]:
     """Summarize strictly past (`step < max_step`) incoming history and fan-in for `dest_account`."""
-    past = _strict_past(df, max_step)
-    in_df = past[past["nameDest"].astype(str) == str(dest_account)]
+    idx = _history_index(df)
+    if idx is not None:
+        in_df = df.iloc[idx.rows([dest_account], max_step, as_orig=False)]
+    else:
+        past = _strict_past(df, max_step)
+        in_df = past[past["nameDest"].astype(str) == str(dest_account)]
 
     if in_df.empty:
         return {
@@ -393,11 +465,12 @@ def query_linked_accounts(
     Uses hop-by-hop vectorized pandas `.isin()` expansion rather than building a full-table
     Python adjacency dict, keeping per-candidate queries fast on 6M-row PaySim splits.
     """
-    past = _strict_past(df, max_step)
     acct = str(account_id)
     hops_limit = max(1, int(max_hops))
+    idx = _history_index(df)
+    past = _strict_past(df, max_step) if idx is None else None
 
-    if past.empty:
+    if (idx is None and past.empty) or (idx is not None and idx.min_step >= int(max_step)):
         return {
             "account_id": acct,
             "max_step": int(max_step),
@@ -409,8 +482,17 @@ def query_linked_accounts(
             "edges_sample": [],
         }
 
-    orig_series = past["nameOrig"].astype(str)
-    dest_series = past["nameDest"].astype(str)
+    if idx is None:
+        orig_series = past["nameOrig"].astype(str)
+        dest_series = past["nameDest"].astype(str)
+
+    def _neighbors(frontier: set[str], outgoing: bool) -> list[str]:
+        if idx is not None:
+            pos = idx.rows(frontier, max_step, as_orig=outgoing, as_dest=not outgoing)
+            return pd.unique((idx.dest if outgoing else idx.orig)[pos]).tolist()
+        if outgoing:
+            return dest_series[orig_series.isin(frontier)].unique().tolist()
+        return orig_series[dest_series.isin(frontier)].unique().tolist()
 
     def _expand_hops(outgoing: bool) -> tuple[dict[str, list[str]], set[str]]:
         visited = {acct}
@@ -419,10 +501,7 @@ def query_linked_accounts(
         for depth in range(hops_limit):
             if not frontier:
                 break
-            if outgoing:
-                raw_neighbors = dest_series[orig_series.isin(frontier)].unique().tolist()
-            else:
-                raw_neighbors = orig_series[dest_series.isin(frontier)].unique().tolist()
+            raw_neighbors = _neighbors(frontier, outgoing)
 
             next_nodes = sorted(set(raw_neighbors) - visited)
             if not next_nodes:
@@ -436,9 +515,14 @@ def query_linked_accounts(
     in_hops, in_visited = _expand_hops(outgoing=False)
 
     neighborhood = {acct} | out_visited | in_visited
-    edge_df = past[
-        orig_series.isin(neighborhood) & dest_series.isin(neighborhood)
-    ].sort_values(["step", "nameOrig", "nameDest"], kind="mergesort")
+    if idx is not None:
+        pos = idx.rows(neighborhood, max_step, as_dest=False)
+        pos = pos[np.isin(idx.dest[pos], list(neighborhood))]
+        edge_df = df.iloc[pos].sort_values(["step", "nameOrig", "nameDest"], kind="mergesort")
+    else:
+        edge_df = past[
+            orig_series.isin(neighborhood) & dest_series.isin(neighborhood)
+        ].sort_values(["step", "nameOrig", "nameDest"], kind="mergesort")
 
     edges_sample: list[dict[str, object]] = []
     for row in edge_df.tail(15).itertuples(index=False):
@@ -482,11 +566,15 @@ def fulfill_evidence_request(
         account_id = str(payload.get("account_id") or payload.get("nameOrig") or "")
         if not account_id:
             raise ValueError("CHECK_PERIODIC_HISTORY requires 'account_id' or 'nameOrig' in payload.")
-        past = _strict_past(df, max_step)
-        acct_df = past[
-            (past["nameOrig"].astype(str) == account_id)
-            | (past["nameDest"].astype(str) == account_id)
-        ].sort_values(["step"], kind="mergesort")
+        idx = _history_index(df)
+        if idx is not None:
+            acct_df = df.iloc[idx.rows([account_id], max_step)].sort_values(["step"], kind="mergesort")
+        else:
+            past = _strict_past(df, max_step)
+            acct_df = past[
+                (past["nameOrig"].astype(str) == account_id)
+                | (past["nameDest"].astype(str) == account_id)
+            ].sort_values(["step"], kind="mergesort")
 
         if acct_df.empty:
             return {
@@ -686,6 +774,16 @@ def investigate_candidate(
         "account_history": query_account_history(history_df, name_orig, max_step=step),
         "recipient_history": query_recipient_history(history_df, name_dest, max_step=step),
         "linked_accounts": query_linked_accounts(history_df, name_orig, max_step=step, max_hops=2),
+        # the transaction under review, so the reviewer judges its real amount and type (the history it
+        # receives holds only earlier rows, so it cannot look the transaction up there)
+        "current_txn": {
+            "txn_id": txn_id,
+            "step": step,
+            "type": str(cand.get("type", "UNKNOWN")),
+            "amount": round(float(cand["amount"]), 2),
+            "nameOrig": name_orig,
+            "nameDest": name_dest,
+        },
     }
     if extra_tool_summaries:
         for k, v in extra_tool_summaries.items():

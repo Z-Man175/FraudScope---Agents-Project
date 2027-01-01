@@ -1,0 +1,30 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "fraudscope",
+      "runtimeExecutable": "C:\\Users\\Lenovo\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe",
+      "runtimeArgs": [
+        "-m",
+        "src.cli",
+        "serve"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "fraudscope-smoke",
+      "runtimeExecutable": "C:\\Users\\Lenovo\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe",
+      "runtimeArgs": [
+        "-m",
+        "src.cli",
+        "serve",
+        "--port",
+        "8010"
+      ],
+      "port": 8010,
+      "env": {
+        "FRAUDSCOPE_RESULTS_DIR": "C:/Users/Lenovo/AppData/Local/Temp/claude/s/958524533538/scratchpad/smoke2"
+      }
+    }
+  ]
+}

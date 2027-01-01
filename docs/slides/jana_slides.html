@@ -1,0 +1,96 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@page { size: 1440px 810px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #000; }
+body { font-family: Arial, Helvetica, sans-serif; color: #a6a6a6; }
+.slide { width: 1440px; height: 810px; background: #000; padding: 58px 72px 0 72px; position: relative;
+         page-break-after: always; overflow: hidden; }
+.slide:last-of-type { page-break-after: auto; }
+.kicker { color: #ff3b09; font-weight: bold; font-size: 17px; letter-spacing: .3px; text-transform: uppercase; }
+h1 { color: #d9d9d9; font-weight: bold; font-size: 52px; line-height: 1.08; text-transform: uppercase; margin-top: 8px; }
+.sub { color: #f1f1f1; font-size: 22px; margin-top: 26px; display: flex; gap: 22px; align-items: center; }
+.sub .arr { color: #ff3b09; font-size: 26px; }
+.row { display: flex; gap: 30px; margin-top: 34px; }
+.card { flex: 1; background: #121212; border: 1.5px solid #333; padding: 22px 24px; }
+.card.hot { background: #7a2200; border-color: #7a2200; }
+.card .lab { color: #ff3b09; font-weight: bold; font-size: 16px; text-transform: uppercase; }
+.card.hot .lab { color: #ffb199; }
+.card .head { color: #fff; font-weight: bold; font-size: 21px; margin-top: 12px; line-height: 1.25; }
+.card .body { color: #a6a6a6; font-size: 16.5px; margin-top: 12px; line-height: 1.4; }
+.card.hot .body { color: #f0d0c4; }
+.bar { position: absolute; left: 72px; right: 72px; bottom: 54px; background: #7a2200; color: #fff; font-weight: bold;
+       font-size: 18px; text-align: center; padding: 22px 30px; }
+.bar.dark { background: #121212; border: 1.5px solid #333; color: #d9d9d9; font-weight: normal; }
+.bar b { color: #ff3b09; }
+.flow { display: flex; align-items: stretch; gap: 0; margin-top: 14px; }
+.step { flex: 1; background: #121212; border: 1.5px solid #333; padding: 14px 12px; text-align: center;
+        color: #d9d9d9; font-weight: bold; font-size: 15.5px; display: flex; flex-direction: column; justify-content: center; }
+.step small { display: block; color: #a6a6a6; font-weight: normal; font-size: 13.5px; margin-top: 6px; }
+.step.hot { background: #7a2200; border-color: #7a2200; color: #fff; }
+.step.hot small { color: #f0d0c4; }
+.chev { color: #ff3b09; font-size: 22px; font-weight: bold; padding: 0 9px; display: flex; align-items: center; }
+.flowlab { color: #ff3b09; font-weight: bold; font-size: 16px; margin-top: 30px; text-transform: uppercase; }
+table { border-collapse: separate; border-spacing: 0 6px; width: 100%; }
+th { background: #7a2200; color: #fff; font-size: 15.5px; text-transform: uppercase; padding: 11px 14px; text-align: left; }
+td { background: #121212; border-top: 1.5px solid #333; border-bottom: 1.5px solid #333; color: #d9d9d9; font-size: 15.5px; padding: 9px 14px; }
+td:first-child { border-left: 1.5px solid #333; }
+td:last-child { border-right: 1.5px solid #333; }
+td.ok { color: #ff3b09; font-weight: bold; }
+td.best { color: #ff3b09; font-weight: bold; }
+.note { color: #a6a6a6; font-size: 14px; margin-top: 10px; line-height: 1.4; }
+.verdict { margin-top: 30px; background: #7a2200; padding: 26px 30px; display: flex; align-items: center; gap: 30px; }
+.verdict .big { color: #fff; font-weight: bold; font-size: 46px; }
+.verdict .why { color: #f0d0c4; font-size: 19px; line-height: 1.4; }
+</style></head><body><section class="slide">
+<div class="kicker">Verified memory · Gana</div><h1>Verified memory</h1><div class="sub"><span class="arr">↗</span><span>Remembers only what was confirmed, and nobody can quietly change it</span></div>
+<div class="row" style="margin-top:44px">
+<div class="card"><div class="lab">What goes in</div><div class="head">Confirmed outcomes only</div><div class="body">A case is stored only with a final label from an authorized verifier (the ground-truth oracle in testing). The reviewer's opinion is never written. Unclear or escalated cases go to an analyst queue instead.</div></div>
+<div class="card hot"><div class="lab">What is stored</div><div class="head">One case package per version</div><div class="body">Transaction and account IDs, pattern types, amount, evidence for and against, outcome, verifier and dates. SQLite with sqlite-vec for vector search, plus an account-link table for money-trail search.</div></div>
+<div class="card"><div class="lab">The held-out rule</div><div class="head">account_chain is never stored</div><div class="body">Blocked on write and on read, so the test can show whether memory helps on a pattern it has never seen, or only on patterns it already knows.</div></div>
+</div>
+<div class="bar">Corrections add version 2 linked to version 1. The old version stays stored and auditable.</div>
+</section><section class="slide">
+<div class="kicker">Verified memory · Gana</div><h1>Write and read paths</h1><div class="sub"><span class="arr">↗</span><span>Nothing is used before it is anchored, and nothing is returned without a fresh hash check</span></div>
+<div class="flowlab">Write path</div><div class="flow"><div class="step">Validate<small>schema check</small></div><div class="chev">›</div><div class="step">Write rule<small>confirmed, allowed verifier, not held-out</small></div><div class="chev">›</div><div class="step">Commitment<small>SHA-256 of case + nonce</small></div><div class="chev">›</div><div class="step">Store<small>status: pending</small></div><div class="chev">›</div><div class="step hot">Anchor<small>verifier submits to chain</small></div><div class="chev">›</div><div class="step">Eligible<small>only after the receipt</small></div></div>
+<div class="flowlab">Read path</div><div class="flow"><div class="step">Text + behaviour<small>embedding and amount/type/pattern match</small></div><div class="chev">›</div><div class="step">Account links<small>money trail, 2 hops</small></div><div class="chev">›</div><div class="step">Gate<small>eligible, latest, before the candidate&#x27;s step</small></div><div class="chev">›</div><div class="step hot">Hash re-check<small>recompute and verify on chain</small></div><div class="chev">›</div><div class="step">Score<small>relevance, importance, recency, quality</small></div><div class="chev">›</div><div class="step">Top 5<small>with IDs, evidence and reasons</small></div></div>
+<div class="row" style="margin-top:30px">
+<div class="card"><div class="lab">Scoring</div><div class="head">0.45 relevance + 0.20 importance + 0.15 recency + 0.20 quality</div><div class="body">Recency halves every simulated week. A case must reach relevance 0.30 to count as similar, so memory can return nothing.</div></div>
+<div class="card"><div class="lab">If the chain is down</div><div class="head">The case stays pending</div><div class="body">Pending cases are never retrieved. <code>retry_pending()</code> checks the chain first, so a write that already landed is not submitted twice.</div></div>
+</div>
+</section><section class="slide">
+<div class="kicker">Blockchain layer · Gana</div><h1>A shared receipt, not a database</h1><div class="sub"><span class="arr">↗</span><span>The chain proves a case existed in this exact form. It never holds the case itself</span></div>
+<div class="row" style="margin-top:44px">
+<div class="card hot"><div class="lab">On chain</div><div class="head">Proof only</div><div class="body">Opaque record ID (HMAC of the case ID), version number, SHA-256 commitment, link to the prior version, the verifier's address and the time.</div></div>
+<div class="card"><div class="lab">Never on chain</div><div class="head">Anything private</div><div class="body">Account IDs, amounts, evidence and the fraud label itself. The label is bound inside the hash, so changing it breaks the match.</div></div>
+<div class="card"><div class="lab">Contract rules</div><div class="head">FraudMemoryRegistry.sol</div><div class="body">Only accounts with VERIFIER_ROLE can write. Versions must go 1, 2, 3 with no gaps. Corrections need a reason hash. Duplicates and unconfirmed outcomes are rejected.</div></div>
+</div>
+<div class="bar dark"><b>NETWORKS</b> &nbsp; Hardhat local node for development &nbsp;·&nbsp; Hyperledger Besu: 4 validators, QBFT consensus, run natively</div>
+</section><section class="slide">
+<div class="kicker">Blockchain layer · Gana</div><h1>Tamper tests and overhead</h1><div class="sub"><span class="arr">↗</span><span>Every tampering we tried was caught, with no false alarms on untouched rows</span></div>
+<div class="row" style="margin-top:30px; gap:40px">
+<div style="flex:1.45"><table>
+<tr><th>Tampering (20 cases each)</th><th>Hardhat</th><th>Besu</th><th>False alarms</th></tr>
+<tr><td>Edit an amount in the evidence</td><td class="ok">20/20</td><td class="ok">20/20</td><td>0</td></tr><tr><td>Edit the evidence text</td><td class="ok">20/20</td><td class="ok">20/20</td><td>0</td></tr><tr><td>Flip fraud ↔ legitimate</td><td class="ok">20/20</td><td class="ok">20/20</td><td>0</td></tr><tr><td>Edit, then recompute the stored hash</td><td class="ok">20/20</td><td class="ok">20/20</td><td>0</td></tr><tr><td>Swap two records</td><td class="ok">20/20</td><td class="ok">20/20</td><td>0</td></tr><tr><td>Delete a row</td><td class="ok">20/20</td><td class="ok">20/20</td><td>0</td></tr><tr><td>Insert a row never anchored</td><td class="ok">20/20</td><td class="ok">20/20</td><td>0</td></tr>
+</table></div>
+<div style="flex:1"><table>
+<tr><th>Overhead</th><th>Hardhat</th><th>Besu</th></tr>
+<tr><td>Write, per case</td><td>+31 ms</td><td>+1997 ms</td></tr>
+<tr><td>Read, top-5 query</td><td>+76 ms</td><td>+20 ms</td></tr>
+</table>
+<div class="note">Besu writes wait for a block (~2 s block time). Reads are fast on both.<br>
+All 8 write-path checks pass on both chains: unauthorized writer, unconfirmed case, duplicate, broken version link,
+correction without reason, and more.</div></div>
+</div>
+<div class="bar">A matching hash proves the record was not changed after anchoring, not that the fraud conclusion was right.</div>
+</section><section class="slide">
+<div class="kicker">Design decision · Gana</div><h1>Do memory and blockchain need agents?</h1><div class="sub"><span class="arr">↗</span><span>We decided no: they are tools the agents use, not agents themselves</span></div>
+<div class="verdict"><div class="big">NO</div><div class="why">The investigator calls memory through <b>FETCH_SIMILAR_FALSE_ALARMS</b> and the reviewer reads the hints.
+Memory and the chain stay fixed, rule-based code with no LLM inside.</div></div>
+<div class="row" style="margin-top:28px; gap:22px">
+<div class="card"><div class="lab">Exact, not persuadable</div><div class="head">A hash matches or it doesn&#x27;t</div><div class="body">An LLM could be talked into returning a case. Stored evidence text is untrusted input, so it is open to prompt injection.</div></div>
+<div class="card"><div class="lab">Security boundary</div><div class="head">Only confirmed truth goes in</div><div class="body">If an agent chose what to remember, the system's own guesses could become ground truth and reinforce mistakes.</div></div>
+<div class="card"><div class="lab">Clean experiment</div><div class="head">Memory must behave the same</div><div class="body">D vs D-without-memory only measures memory if memory adds no randomness of its own.</div></div>
+<div class="card"><div class="lab">Cost</div><div class="head">Milliseconds, not seconds</div><div class="body">Anchoring costs about 31 ms per write. An LLM call per write and per read would add seconds and tokens.</div></div>
+</div>
+<div class="bar dark">The LLM touches memory only on the agent side: the investigator and reviewer <b>read</b> the hints and weigh them. The reviewer's code half stays memory-blind.</div>
+</section></body></html>

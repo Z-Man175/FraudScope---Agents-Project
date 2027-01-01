@@ -1,0 +1,16 @@
+{
+  "n_eval": 104291,
+  "n_fraud": 1641,
+  "n_candidates": 60,
+  "replay": {
+    "setup": "D",
+    "seed": 42,
+    "cases": 60,
+    "identical_cases": 60,
+    "replay_consistency": 1.0
+  },
+  "llm_modes": [
+    "deterministic_stub"
+  ]
+}
+Results written to reports\results\stub_test_k60

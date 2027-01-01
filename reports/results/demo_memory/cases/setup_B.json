@@ -1,0 +1,1330 @@
+[
+ {
+  "case_id": "CASE_SYN_0003197",
+  "setup": "B",
+  "txn_id": "SYN_0003197",
+  "step": 630,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003197",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003197"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_002_A",
+    "nameDest": "C_SYN_CHAIN_002_B"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.993446,
+    "setup_a_gb_prob": 0.996314,
+    "setup_a_pred": 1,
+    "iso_anomaly_score": -0.015975,
+    "pattern_score": 0.98125,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_002_A -> C_SYN_CHAIN_002_B -> C_SYN_CHAIN_002_C -> C_SYN_CHAIN_002_D within 3 steps (steps 630..633)",
+    "pattern_event_ids": "EV_TEST_00002",
+    "source": "both",
+    "ranking_score": 0.989677,
+    "rank": 1
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_002_A",
+     "max_step": 630,
+     "prior_txn_count": 0,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 0,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 0,
+     "first_step": null,
+     "last_step": null,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {},
+     "recent_txns": []
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_002_B",
+     "max_step": 630,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_002_A",
+     "max_step": 630,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {},
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 0,
+     "edges_sample": []
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003197",
+     "step": 630,
+     "type": "TRANSFER",
+     "amount": 65675.55,
+     "nameOrig": "C_SYN_CHAIN_002_A",
+     "nameDest": "C_SYN_CHAIN_002_B"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.993) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.981.",
+    "Origin has limited prior history (0 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.988,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003322",
+  "setup": "B",
+  "txn_id": "SYN_0003322",
+  "step": 651,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003322",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003322"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_003_B",
+    "nameDest": "C_SYN_CHAIN_003_C"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.995381,
+    "setup_a_gb_prob": 0.996314,
+    "setup_a_pred": 1,
+    "iso_anomaly_score": 0.010547,
+    "pattern_score": 0.975,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_003_A -> C_SYN_CHAIN_003_B -> C_SYN_CHAIN_003_C -> C_SYN_CHAIN_003_D within 4 steps (steps 650..654)",
+    "pattern_event_ids": "EV_TEST_00003",
+    "source": "both",
+    "ranking_score": 0.98921,
+    "rank": 2
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_003_B",
+     "max_step": 651,
+     "prior_txn_count": 1,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 1,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 1,
+     "first_step": 650,
+     "last_step": 650,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {
+      "TRANSFER": 1
+     },
+     "recent_txns": [
+      {
+       "step": 650,
+       "direction": "incoming",
+       "counterparty": "C_SYN_CHAIN_003_A",
+       "amount": 65406.88,
+       "txn_id": "SYN_0003321",
+       "type": "TRANSFER"
+      }
+     ]
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_003_C",
+     "max_step": 651,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_003_B",
+     "max_step": 651,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {
+      "hop_1": [
+       "C_SYN_CHAIN_003_A"
+      ]
+     },
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 1,
+     "edges_sample": [
+      {
+       "step": 650,
+       "nameOrig": "C_SYN_CHAIN_003_A",
+       "nameDest": "C_SYN_CHAIN_003_B",
+       "amount": 65406.88
+      }
+     ]
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003322",
+     "step": 651,
+     "type": "TRANSFER",
+     "amount": 64619.44,
+     "nameOrig": "C_SYN_CHAIN_003_B",
+     "nameDest": "C_SYN_CHAIN_003_C"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.995) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.975.",
+    "Origin has limited prior history (1 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.9862,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003321",
+  "setup": "B",
+  "txn_id": "SYN_0003321",
+  "step": 650,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003321",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003321"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_003_A",
+    "nameDest": "C_SYN_CHAIN_003_B"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.994039,
+    "setup_a_gb_prob": 0.994259,
+    "setup_a_pred": 1,
+    "iso_anomaly_score": 0.016906,
+    "pattern_score": 0.975,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_003_A -> C_SYN_CHAIN_003_B -> C_SYN_CHAIN_003_C -> C_SYN_CHAIN_003_D within 4 steps (steps 650..654)",
+    "pattern_event_ids": "EV_TEST_00003",
+    "source": "both",
+    "ranking_score": 0.988233,
+    "rank": 3
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_003_A",
+     "max_step": 650,
+     "prior_txn_count": 0,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 0,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 0,
+     "first_step": null,
+     "last_step": null,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {},
+     "recent_txns": []
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_003_B",
+     "max_step": 650,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_003_A",
+     "max_step": 650,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {},
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 0,
+     "edges_sample": []
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003321",
+     "step": 650,
+     "type": "TRANSFER",
+     "amount": 65406.88,
+     "nameOrig": "C_SYN_CHAIN_003_A",
+     "nameDest": "C_SYN_CHAIN_003_B"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.994) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.975.",
+    "Origin has limited prior history (0 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.9855,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003223",
+  "setup": "B",
+  "txn_id": "SYN_0003223",
+  "step": 632,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003223",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003223"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_002_B",
+    "nameDest": "C_SYN_CHAIN_002_C"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.987751,
+    "setup_a_gb_prob": 0.990602,
+    "setup_a_pred": 1,
+    "iso_anomaly_score": -0.03317,
+    "pattern_score": 0.98125,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_002_A -> C_SYN_CHAIN_002_B -> C_SYN_CHAIN_002_C -> C_SYN_CHAIN_002_D within 3 steps (steps 630..633)",
+    "pattern_event_ids": "EV_TEST_00002",
+    "source": "pattern",
+    "ranking_score": 0.98553,
+    "rank": 4
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_002_B",
+     "max_step": 632,
+     "prior_txn_count": 1,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 1,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 1,
+     "first_step": 630,
+     "last_step": 630,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {
+      "TRANSFER": 1
+     },
+     "recent_txns": [
+      {
+       "step": 630,
+       "direction": "incoming",
+       "counterparty": "C_SYN_CHAIN_002_A",
+       "amount": 65675.55,
+       "txn_id": "SYN_0003197",
+       "type": "TRANSFER"
+      }
+     ]
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_002_C",
+     "max_step": 632,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_002_B",
+     "max_step": 632,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {
+      "hop_1": [
+       "C_SYN_CHAIN_002_A"
+      ]
+     },
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 1,
+     "edges_sample": [
+      {
+       "step": 630,
+       "nameOrig": "C_SYN_CHAIN_002_A",
+       "nameDest": "C_SYN_CHAIN_002_B",
+       "amount": 65675.55
+      }
+     ]
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003223",
+     "step": 632,
+     "type": "TRANSFER",
+     "amount": 64854.98,
+     "nameOrig": "C_SYN_CHAIN_002_B",
+     "nameDest": "C_SYN_CHAIN_002_C"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.988) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.981.",
+    "Origin has limited prior history (1 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.9848,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003442",
+  "setup": "B",
+  "txn_id": "SYN_0003442",
+  "step": 673,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003442",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003442"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_004_B",
+    "nameDest": "C_SYN_CHAIN_004_C"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.99269,
+    "setup_a_gb_prob": 0.991958,
+    "setup_a_pred": 1,
+    "iso_anomaly_score": 0.026692,
+    "pattern_score": 0.96875,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_004_A -> C_SYN_CHAIN_004_B -> C_SYN_CHAIN_004_C -> C_SYN_CHAIN_004_D within 5 steps (steps 670..675)",
+    "pattern_event_ids": "EV_TEST_00004",
+    "source": "pattern",
+    "ranking_score": 0.985376,
+    "rank": 5
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_004_B",
+     "max_step": 673,
+     "prior_txn_count": 1,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 1,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 1,
+     "first_step": 670,
+     "last_step": 670,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {
+      "TRANSFER": 1
+     },
+     "recent_txns": [
+      {
+       "step": 670,
+       "direction": "incoming",
+       "counterparty": "C_SYN_CHAIN_004_A",
+       "amount": 139212.72,
+       "txn_id": "SYN_0003410",
+       "type": "TRANSFER"
+      }
+     ]
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_004_C",
+     "max_step": 673,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_004_B",
+     "max_step": 673,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {
+      "hop_1": [
+       "C_SYN_CHAIN_004_A"
+      ]
+     },
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 1,
+     "edges_sample": [
+      {
+       "step": 670,
+       "nameOrig": "C_SYN_CHAIN_004_A",
+       "nameDest": "C_SYN_CHAIN_004_B",
+       "amount": 139212.72
+      }
+     ]
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003442",
+     "step": 673,
+     "type": "TRANSFER",
+     "amount": 137135.17,
+     "nameOrig": "C_SYN_CHAIN_004_B",
+     "nameDest": "C_SYN_CHAIN_004_C"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.993) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.969.",
+    "Origin has limited prior history (1 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.9819,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003443",
+  "setup": "B",
+  "txn_id": "SYN_0003443",
+  "step": 674,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 0,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003443",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003443"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_FWD_002_C",
+    "nameDest": "C_SYN_FWD_002_D"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.989567,
+    "setup_a_gb_prob": 0.98465,
+    "setup_a_pred": 1,
+    "iso_anomaly_score": 0.026585,
+    "pattern_score": 0.975,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_FWD_002_A -> C_SYN_FWD_002_B -> C_SYN_FWD_002_C -> C_SYN_FWD_002_D within 4 steps (steps 670..674)",
+    "pattern_event_ids": "EV_TEST_00008",
+    "source": "pattern",
+    "ranking_score": 0.984978,
+    "rank": 6
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_FWD_002_C",
+     "max_step": 674,
+     "prior_txn_count": 18,
+     "prior_outgoing_count": 14,
+     "prior_incoming_count": 4,
+     "outgoing_amount_mean": 28654.67,
+     "outgoing_amount_std": 36759.16,
+     "outgoing_amount_max": 128776.78,
+     "unique_recipients": 6,
+     "unique_senders": 1,
+     "first_step": 13,
+     "last_step": 671,
+     "periodic_hint": false,
+     "dominant_interval_steps": 38.0,
+     "type_counts": {
+      "CASH_OUT": 3,
+      "PAYMENT": 3,
+      "TRANSFER": 12
+     },
+     "recent_txns": [
+      {
+       "step": 337,
+       "direction": "incoming",
+       "counterparty": "C_SYN_FWD_002_B",
+       "amount": 131171.54,
+       "txn_id": "SYN_0001817",
+       "type": "TRANSFER"
+      },
+      {
+       "step": 340,
+       "direction": "outgoing",
+       "counterparty": "C_SYN_FWD_002_D",
+       "amount": 128776.78,
+       "txn_id": "SYN_0001820",
+       "type": "CASH_OUT"
+      },
+      {
+       "step": 505,
+       "direction": "incoming",
+       "counterparty": "C_SYN_FWD_002_B",
+       "amount": 93697.87,
+       "txn_id": "SYN_0002617",
+       "type": "TRANSFER"
+      },
+      {
+       "step": 507,
+       "direction": "outgoing",
+       "counterparty": "C_SYN_FWD_002_D",
+       "amount": 89894.45,
+       "txn_id": "SYN_0002618",
+       "type": "CASH_OUT"
+      },
+      {
+       "step": 671,
+       "direction": "incoming",
+       "counterparty": "C_SYN_FWD_002_B",
+       "amount": 105439.12,
+       "txn_id": "SYN_0003412",
+       "type": "TRANSFER"
+      }
+     ]
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_FWD_002_D",
+     "max_step": 674,
+     "incoming_count": 3,
+     "unique_senders": 1,
+     "sender_sample": [
+      "C_SYN_FWD_002_C"
+     ],
+     "total_incoming_amount": 283628.28,
+     "mean_incoming_amount": 94542.76,
+     "max_incoming_amount": 128776.78,
+     "first_step": 170,
+     "last_step": 507,
+     "recent_window_24_count": 0,
+     "type_counts": {
+      "CASH_OUT": 3
+     }
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_FWD_002_C",
+     "max_step": 674,
+     "max_hops": 2,
+     "outgoing_hops": {
+      "hop_1": [
+       "C_SYN_FWD_002_D",
+       "C_SYN_USUAL_C_SYN_FWD_002_C_1",
+       "C_SYN_USUAL_C_SYN_FWD_002_C_2",
+       "M_SYN_C_SYN_FWD_002_C_002",
+       "M_SYN_C_SYN_FWD_002_C_006",
+       "M_SYN_C_SYN_FWD_002_C_010"
+      ]
+     },
+     "incoming_hops": {
+      "hop_1": [
+       "C_SYN_FWD_002_B"
+      ],
+      "hop_2": [
+       "C_SYN_FWD_002_A"
+      ]
+     },
+     "total_outgoing_linked": 6,
+     "total_incoming_linked": 2,
+     "edges_sample": [
+      {
+       "step": 91,
+       "nameOrig": "C_SYN_FWD_002_C",
+       "nameDest": "C_SYN_USUAL_C_SYN_FWD_002_C_2",
+       "amount": 10540.91
+      },
+      {
+       "step": 109,
+       "nameOrig": "C_SYN_FWD_002_C",
+       "nameDest": "C_SYN_USUAL_C_SYN_FWD_002_C_1",
+       "amount": 4736.9
+      },
+      {
+       "step": 127,
+       "nameOrig": "C_SYN_FWD_002_C",
+       "nameDest": "M_SYN_C_SYN_FWD_002_C_010",
+       "amount": 4479.86
+      },
+      {
+       "step": 139,
+       "nameOrig": "C_SYN_FWD_002_C",
+       "nameDest": "C_SYN_USUAL_C_SYN_FWD_002_C_1",
+       "amount": 14493.89
+      },
+      {
+       "step": 166,
+       "nameOrig": "C_SYN_FWD_002_A",
+       "nameDest": "C_SYN_FWD_002_B",
+       "amount": 67565.62
+      },
+      {
+       "step": 168,
+       "nameOrig": "C_SYN_FWD_002_B",
+       "nameDest": "C_SYN_FWD_002_C",
+       "amount": 65296.86
+      },
+      {
+       "step": 170,
+       "nameOrig": "C_SYN_FWD_002_C",
+       "nameDest": "C_SYN_FWD_002_D",
+       "amount": 64957.05
+      },
+      {
+       "step": 334,
+       "nameOrig": "C_SYN_FWD_002_A",
+       "nameDest": "C_SYN_FWD_002_B",
+       "amount": 136071.01
+      },
+      {
+       "step": 337,
+       "nameOrig": "C_SYN_FWD_002_B",
+       "nameDest": "C_SYN_FWD_002_C",
+       "amount": 131171.54
+      },
+      {
+       "step": 340,
+       "nameOrig": "C_SYN_FWD_002_C",
+       "nameDest": "C_SYN_FWD_002_D",
+       "amount": 128776.78
+      },
+      {
+       "step": 502,
+       "nameOrig": "C_SYN_FWD_002_A",
+       "nameDest": "C_SYN_FWD_002_B",
+       "amount": 95723.38
+      },
+      {
+       "step": 505,
+       "nameOrig": "C_SYN_FWD_002_B",
+       "nameDest": "C_SYN_FWD_002_C",
+       "amount": 93697.87
+      },
+      {
+       "step": 507,
+       "nameOrig": "C_SYN_FWD_002_C",
+       "nameDest": "C_SYN_FWD_002_D",
+       "amount": 89894.45
+      },
+      {
+       "step": 670,
+       "nameOrig": "C_SYN_FWD_002_A",
+       "nameDest": "C_SYN_FWD_002_B",
+       "amount": 110134.27
+      },
+      {
+       "step": 671,
+       "nameOrig": "C_SYN_FWD_002_B",
+       "nameDest": "C_SYN_FWD_002_C",
+       "amount": 105439.12
+      }
+     ]
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003443",
+     "step": 674,
+     "type": "CASH_OUT",
+     "amount": 104135.22,
+     "nameOrig": "C_SYN_FWD_002_C",
+     "nameDest": "C_SYN_FWD_002_D"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.990) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.975.",
+    "Origin has 6 prior downstream linked accounts within 2 hops."
+   ],
+   "evidence_against": [
+    "Origin has established prior history (18 prior transactions)."
+   ],
+   "confidence": 0.983,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003444",
+  "setup": "B",
+  "txn_id": "SYN_0003444",
+  "step": 675,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003444",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003444"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_004_C",
+    "nameDest": "C_SYN_CHAIN_004_D"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.987249,
+    "setup_a_gb_prob": 0.99335,
+    "setup_a_pred": 1,
+    "iso_anomaly_score": -0.048862,
+    "pattern_score": 0.96875,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_004_A -> C_SYN_CHAIN_004_B -> C_SYN_CHAIN_004_C -> C_SYN_CHAIN_004_D within 5 steps (steps 670..675)",
+    "pattern_event_ids": "EV_TEST_00004",
+    "source": "pattern",
+    "ranking_score": 0.981415,
+    "rank": 7
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_004_C",
+     "max_step": 675,
+     "prior_txn_count": 1,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 1,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 1,
+     "first_step": 673,
+     "last_step": 673,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {
+      "TRANSFER": 1
+     },
+     "recent_txns": [
+      {
+       "step": 673,
+       "direction": "incoming",
+       "counterparty": "C_SYN_CHAIN_004_B",
+       "amount": 137135.17,
+       "txn_id": "SYN_0003442",
+       "type": "TRANSFER"
+      }
+     ]
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_004_D",
+     "max_step": 675,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_004_C",
+     "max_step": 675,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {
+      "hop_1": [
+       "C_SYN_CHAIN_004_B"
+      ],
+      "hop_2": [
+       "C_SYN_CHAIN_004_A"
+      ]
+     },
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 2,
+     "edges_sample": [
+      {
+       "step": 670,
+       "nameOrig": "C_SYN_CHAIN_004_A",
+       "nameDest": "C_SYN_CHAIN_004_B",
+       "amount": 139212.72
+      },
+      {
+       "step": 673,
+       "nameOrig": "C_SYN_CHAIN_004_B",
+       "nameDest": "C_SYN_CHAIN_004_C",
+       "amount": 137135.17
+      }
+     ]
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003444",
+     "step": 675,
+     "type": "CASH_OUT",
+     "amount": 135085.67,
+     "nameOrig": "C_SYN_CHAIN_004_C",
+     "nameDest": "C_SYN_CHAIN_004_D"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.987) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.969.",
+    "Origin has limited prior history (1 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.9789,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003323",
+  "setup": "B",
+  "txn_id": "SYN_0003323",
+  "step": 654,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003323",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003323"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_003_C",
+    "nameDest": "C_SYN_CHAIN_003_D"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.982226,
+    "setup_a_gb_prob": 0.993564,
+    "setup_a_pred": 1,
+    "iso_anomaly_score": -0.076308,
+    "pattern_score": 0.975,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_003_A -> C_SYN_CHAIN_003_B -> C_SYN_CHAIN_003_C -> C_SYN_CHAIN_003_D within 4 steps (steps 650..654)",
+    "pattern_event_ids": "EV_TEST_00003",
+    "source": "pattern",
+    "ranking_score": 0.979634,
+    "rank": 8
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_003_C",
+     "max_step": 654,
+     "prior_txn_count": 1,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 1,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 1,
+     "first_step": 651,
+     "last_step": 651,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {
+      "TRANSFER": 1
+     },
+     "recent_txns": [
+      {
+       "step": 651,
+       "direction": "incoming",
+       "counterparty": "C_SYN_CHAIN_003_B",
+       "amount": 64619.44,
+       "txn_id": "SYN_0003322",
+       "type": "TRANSFER"
+      }
+     ]
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_003_D",
+     "max_step": 654,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_003_C",
+     "max_step": 654,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {
+      "hop_1": [
+       "C_SYN_CHAIN_003_B"
+      ],
+      "hop_2": [
+       "C_SYN_CHAIN_003_A"
+      ]
+     },
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 2,
+     "edges_sample": [
+      {
+       "step": 650,
+       "nameOrig": "C_SYN_CHAIN_003_A",
+       "nameDest": "C_SYN_CHAIN_003_B",
+       "amount": 65406.88
+      },
+      {
+       "step": 651,
+       "nameOrig": "C_SYN_CHAIN_003_B",
+       "nameDest": "C_SYN_CHAIN_003_C",
+       "amount": 64619.44
+      }
+     ]
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003323",
+     "step": 654,
+     "type": "CASH_OUT",
+     "amount": 64236.94,
+     "nameOrig": "C_SYN_CHAIN_003_C",
+     "nameDest": "C_SYN_CHAIN_003_D"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.982) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.975.",
+    "Origin has limited prior history (1 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.979,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003410",
+  "setup": "B",
+  "txn_id": "SYN_0003410",
+  "step": 670,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003410",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003410"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_004_A",
+    "nameDest": "C_SYN_CHAIN_004_B"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.981338,
+    "setup_a_gb_prob": 0.973182,
+    "setup_a_pred": 0,
+    "iso_anomaly_score": -0.038088,
+    "pattern_score": 0.96875,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_004_A -> C_SYN_CHAIN_004_B -> C_SYN_CHAIN_004_C -> C_SYN_CHAIN_004_D within 5 steps (steps 670..675)",
+    "pattern_event_ids": "EV_TEST_00004",
+    "source": "pattern",
+    "ranking_score": 0.977112,
+    "rank": 9
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_004_A",
+     "max_step": 670,
+     "prior_txn_count": 0,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 0,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 0,
+     "first_step": null,
+     "last_step": null,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {},
+     "recent_txns": []
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_004_B",
+     "max_step": 670,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_004_A",
+     "max_step": 670,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {},
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 0,
+     "edges_sample": []
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003410",
+     "step": 670,
+     "type": "TRANSFER",
+     "amount": 139212.72,
+     "nameOrig": "C_SYN_CHAIN_004_A",
+     "nameDest": "C_SYN_CHAIN_004_B"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.981) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.969.",
+    "Origin has limited prior history (0 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.9757,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ },
+ {
+  "case_id": "CASE_SYN_0003536",
+  "setup": "B",
+  "txn_id": "SYN_0003536",
+  "step": 692,
+  "status": "INVESTIGATED",
+  "reviewer_verdict": null,
+  "evidence_rounds_used": 0,
+  "review_history": [],
+  "final_label": 1,
+  "label_source": "ground_truth_oracle",
+  "verifier": "ground_truth_oracle",
+  "case": {
+   "case_id": "CASE_SYN_0003536",
+   "review_round": 1,
+   "transaction_ids": [
+    "SYN_0003536"
+   ],
+   "account_ids": {
+    "nameOrig": "C_SYN_CHAIN_005_B",
+    "nameDest": "C_SYN_CHAIN_005_C"
+   },
+   "detector_scores": {
+    "combined_anomaly_score": 0.969024,
+    "setup_a_gb_prob": 0.964987,
+    "setup_a_pred": 0,
+    "iso_anomaly_score": -0.06478,
+    "pattern_score": 0.98125,
+    "pattern_types": "account_chain",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Sequential 3-hop fund chain C_SYN_CHAIN_005_A -> C_SYN_CHAIN_005_B -> C_SYN_CHAIN_005_C -> C_SYN_CHAIN_005_D within 3 steps (steps 690..693)",
+    "pattern_event_ids": "EV_TEST_00005",
+    "source": "pattern",
+    "ranking_score": 0.971898,
+    "rank": 10
+   },
+   "tool_summaries": {
+    "account_history": {
+     "account_id": "C_SYN_CHAIN_005_B",
+     "max_step": 692,
+     "prior_txn_count": 1,
+     "prior_outgoing_count": 0,
+     "prior_incoming_count": 1,
+     "outgoing_amount_mean": null,
+     "outgoing_amount_std": null,
+     "outgoing_amount_max": null,
+     "unique_recipients": 0,
+     "unique_senders": 1,
+     "first_step": 690,
+     "last_step": 690,
+     "periodic_hint": false,
+     "dominant_interval_steps": null,
+     "type_counts": {
+      "TRANSFER": 1
+     },
+     "recent_txns": [
+      {
+       "step": 690,
+       "direction": "incoming",
+       "counterparty": "C_SYN_CHAIN_005_A",
+       "amount": 69127.98,
+       "txn_id": "SYN_0003501",
+       "type": "TRANSFER"
+      }
+     ]
+    },
+    "recipient_history": {
+     "dest_account": "C_SYN_CHAIN_005_C",
+     "max_step": 692,
+     "incoming_count": 0,
+     "unique_senders": 0,
+     "sender_sample": [],
+     "total_incoming_amount": 0.0,
+     "mean_incoming_amount": null,
+     "max_incoming_amount": null,
+     "first_step": null,
+     "last_step": null,
+     "recent_window_24_count": 0,
+     "type_counts": {}
+    },
+    "linked_accounts": {
+     "account_id": "C_SYN_CHAIN_005_B",
+     "max_step": 692,
+     "max_hops": 2,
+     "outgoing_hops": {},
+     "incoming_hops": {
+      "hop_1": [
+       "C_SYN_CHAIN_005_A"
+      ]
+     },
+     "total_outgoing_linked": 0,
+     "total_incoming_linked": 1,
+     "edges_sample": [
+      {
+       "step": 690,
+       "nameOrig": "C_SYN_CHAIN_005_A",
+       "nameDest": "C_SYN_CHAIN_005_B",
+       "amount": 69127.98
+      }
+     ]
+    },
+    "current_txn": {
+     "txn_id": "SYN_0003536",
+     "step": 692,
+     "type": "TRANSFER",
+     "amount": 67339.16,
+     "nameOrig": "C_SYN_CHAIN_005_B",
+     "nameDest": "C_SYN_CHAIN_005_C"
+    }
+   },
+   "claim": "likely_fraud",
+   "evidence_for": [
+    "Elevated anomaly score (0.969) from anomaly detection baseline.",
+    "Pattern detector flagged [account_chain] with pattern_score=0.981.",
+    "Origin has limited prior history (1 prior transactions before this step)."
+   ],
+   "evidence_against": [],
+   "confidence": 0.9745,
+   "memory_hints": [],
+   "prompt_version": "v1",
+   "model_version": "local-deterministic-v1",
+   "seed": 42
+  }
+ }
+]

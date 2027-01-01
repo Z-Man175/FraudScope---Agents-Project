@@ -1,0 +1,24 @@
+# PostgreSQL + pgvector for FraudScope verified memory.
+#   docker compose up -d postgres
+#   set FRAUDSCOPE_DATABASE_URL=postgresql+psycopg2://fraudscope:fraudscope@localhost:5433/fraudscope
+# Port 5433 avoids clashing with a locally installed PostgreSQL on 5432.
+# The password here is a local development default; change it for anything shared.
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg17
+    container_name: fraudscope-postgres
+    environment:
+      POSTGRES_USER: fraudscope
+      POSTGRES_PASSWORD: fraudscope
+      POSTGRES_DB: fraudscope
+    ports:
+      - "5433:5432"
+    volumes:
+      - fraudscope_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fraudscope"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  fraudscope_pg:

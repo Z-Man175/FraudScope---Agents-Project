@@ -1,0 +1,10 @@
+{
+  "n_eval": 104291,
+  "n_fraud": 1641,
+  "n_candidates": 10,
+  "replay": {},
+  "llm_modes": [
+    "deterministic_stub"
+  ]
+}
+Results written to reports\results\demo_memory

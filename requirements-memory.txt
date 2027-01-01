@@ -1,0 +1,16 @@
+# Verified memory, blockchain bridge and evaluation harness (Jana).
+# Pinned to versions tested on 2026-12-08.
+sqlalchemy==2.0.38
+alembic==1.15.2
+psycopg2-binary==2.9.10
+pgvector==0.5.1
+sqlite-vec==0.1.9  # vector search inside SQLite (replaces pgvector when Docker/Postgres is unavailable)
+sentence-transformers==4.1.0
+web3==8.0.0
+pandas
+numpy
+scikit-learn
+scipy
+matplotlib
+pyarrow
+pytest

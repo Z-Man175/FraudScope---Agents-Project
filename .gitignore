@@ -5,3 +5,11 @@ __pycache__/
 .ipynb_checkpoints/
 
 src/data/raw/
+
+# Jana: memory / chain / evaluation
+reports/results/memory/
+reports/results/logs/
+*.db
+
+# local secrets (LLM endpoint key)
+.env
