@@ -10,3 +10,9 @@ src/data/raw/
 reports/results/memory/
 reports/results/logs/
 *.db
+
+# local secrets (LLM endpoint key)
+.env
+
+# machine-specific IDE/tool config
+.claude/

@@ -90,6 +90,9 @@ function Report({ r }: { r: IntegrityReport }) {
 
 export default function Integrity() {
   const { data, error, loading } = useApi(() => api.integrity(), [], 10000);
+  // the re-check only makes sense when the stored memory can be compared with a chain it was anchored on
+  const mem = useApi(() => api.memory({ limit: 1 }), [], 15000);
+  const canCheck = Boolean(mem.data && mem.data.available && mem.data.verified_against_chain);
   const [which, setWhich] = useState<string>("");
   const [check, setCheck] = useState<{ ok: boolean; checked: number; ms: number; tampered: unknown[]; missing_on_chain: unknown[]; deleted_from_storage: unknown[] }>();
   const [checkErr, setCheckErr] = useState<string>();
@@ -149,7 +152,7 @@ export default function Integrity() {
             </p>
           ))}
         </Card>
-        <Card title="Re-check memory now">
+        {canCheck && <Card title="Re-check memory now">
           <p className="muted" style={{ marginTop: 0 }}>
             Recompute every record's commitment and compare it with the chain.
           </p>
@@ -165,7 +168,7 @@ export default function Integrity() {
               </p>
             )}
           </div>
-        </Card>
+        </Card>}
       </div>
 
       <div className="toolbar" style={{ marginTop: 24 }}>

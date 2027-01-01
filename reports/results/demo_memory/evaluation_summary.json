@@ -1,0 +1,363 @@
+{
+  "run_date": "2026-12-20T10:00:34+00:00",
+  "run_tag": "demo_memory",
+  "equal_recall": {
+    "at_setup_A_recall": {
+      "target_recall": 0.5064,
+      "A": {
+        "target_recall": 0.506398537477148,
+        "false_alarms": 199.0,
+        "false_alarms_per_1000_legit": 1.9386264003896736,
+        "threshold": 0.9801233116433047
+      },
+      "B": {
+        "target_recall": 0.506398537477148,
+        "false_alarms": NaN,
+        "false_alarms_per_1000_legit": NaN,
+        "threshold": NaN
+      },
+      "C": {
+        "target_recall": 0.506398537477148,
+        "false_alarms": NaN,
+        "false_alarms_per_1000_legit": NaN,
+        "threshold": NaN
+      },
+      "D_memory_off": {
+        "target_recall": 0.506398537477148,
+        "false_alarms": NaN,
+        "false_alarms_per_1000_legit": NaN,
+        "threshold": NaN
+      },
+      "D": {
+        "target_recall": 0.506398537477148,
+        "false_alarms": NaN,
+        "false_alarms_per_1000_legit": NaN,
+        "threshold": NaN
+      }
+    },
+    "at_common_reachable_recall": {
+      "target_recall": 0.0055,
+      "A": {
+        "target_recall": 0.005484460694698354,
+        "false_alarms": 0.0,
+        "false_alarms_per_1000_legit": 0.0,
+        "threshold": 0.9979778355288254
+      },
+      "B": {
+        "target_recall": 0.005484460694698354,
+        "false_alarms": 1.0,
+        "false_alarms_per_1000_legit": 0.00974184120798831,
+        "threshold": 0.98725
+      },
+      "C": {
+        "target_recall": 0.005484460694698354,
+        "false_alarms": 1.0,
+        "false_alarms_per_1000_legit": 0.00974184120798831,
+        "threshold": 0.98725
+      },
+      "D_memory_off": {
+        "target_recall": 0.005484460694698354,
+        "false_alarms": 1.0,
+        "false_alarms_per_1000_legit": 0.00974184120798831,
+        "threshold": 0.98725
+      },
+      "D": {
+        "target_recall": 0.005484460694698354,
+        "false_alarms": 1.0,
+        "false_alarms_per_1000_legit": 0.00974184120798831,
+        "threshold": 0.98725
+      }
+    }
+  },
+  "llm_call_budget": {
+    "memory_seed": {
+      "cases": 90.0,
+      "max_calls_per_case": 4.0,
+      "cases_hitting_budget": 0.0,
+      "blocked_calls": 0.0,
+      "budget": 5.0,
+      "mean_calls_per_case": 4.0
+    },
+    "C": {
+      "cases": 10.0,
+      "max_calls_per_case": 2.0,
+      "cases_hitting_budget": 0.0,
+      "blocked_calls": 0.0,
+      "budget": 5.0,
+      "mean_calls_per_case": 2.0
+    },
+    "D_memory_off": {
+      "cases": 10.0,
+      "max_calls_per_case": 2.0,
+      "cases_hitting_budget": 0.0,
+      "blocked_calls": 0.0,
+      "budget": 5.0,
+      "mean_calls_per_case": 2.0
+    },
+    "D": {
+      "cases": 10.0,
+      "max_calls_per_case": 2.0,
+      "cases_hitting_budget": 0.0,
+      "blocked_calls": 0.0,
+      "budget": 5.0,
+      "mean_calls_per_case": 2.0
+    },
+    "B": {
+      "cases": 10.0,
+      "max_calls_per_case": 1.0,
+      "cases_hitting_budget": 0.0,
+      "blocked_calls": 0.0,
+      "budget": 5.0,
+      "mean_calls_per_case": 1.0
+    }
+  },
+  "comparison_with_prior": null,
+  "config": {
+    "split": "test",
+    "n_runs": 1,
+    "base_seed": 42,
+    "max_k": 10,
+    "ks": [
+      50,
+      100,
+      200,
+      500
+    ],
+    "held_out_pattern": "account_chain",
+    "b_alert_threshold": 0.5,
+    "escalate_counts_as_alert": true,
+    "chain": "memory",
+    "chain_network": "localhost",
+    "database_url": null,
+    "embedder": "minilm",
+    "seed_n_fraud": 30,
+    "seed_n_legit": 60,
+    "sequential_experiment": false,
+    "call_budget": 5,
+    "compare_to": null,
+    "run_tag": "demo_memory",
+    "replay_check": false,
+    "n_bootstrap": 2000,
+    "data_dir": "C:\\Users\\Lenovo\\Documents\\GitHub\\FraudScope\\data\\processed",
+    "anomaly_dir": "C:\\Users\\Lenovo\\Documents\\GitHub\\FraudScope\\outputs\\anomaly",
+    "ranking_dir": "C:\\Users\\Lenovo\\Documents\\GitHub\\FraudScope\\outputs\\ranking",
+    "pattern_dir": "C:\\Users\\Lenovo\\Documents\\GitHub\\FraudScope\\outputs\\pattern",
+    "out_dir": "reports\\results\\demo_memory",
+    "weights": {
+      "relevance": 0.45,
+      "importance": 0.2,
+      "recency": 0.15,
+      "quality": 0.2,
+      "semantic_share": 0.6,
+      "recency_half_life_steps": 168,
+      "top_n": 5,
+      "min_relevance": 0.3
+    }
+  },
+  "llm_modes": [
+    "deterministic_stub"
+  ],
+  "n_eval": 104291,
+  "n_fraud": 1641,
+  "n_candidates": 10,
+  "missed_fraud_below_k": 1632,
+  "memory_seed": [
+    {
+      "run": 0,
+      "seed_cases": 90,
+      "seconds": 58.45,
+      "eligible": 90,
+      "pending_anchor": 0,
+      "superseded": 0,
+      "quarantined": 0,
+      "rejected": 0,
+      "analyst_queue": 0,
+      "alerts": 0,
+      "run_tag": "run0",
+      "database": "sqlite:///reports/results/demo_memory/memory/run0.db",
+      "embedder": "sentence-transformers/all-MiniLM-L6-v2@default",
+      "chain": "file_mirror",
+      "chain_verifier": "ground_truth_oracle",
+      "chain_file": "reports\\results\\demo_memory\\memory\\run0.chain.jsonl"
+    }
+  ],
+  "replay": {},
+  "timings": [
+    {
+      "setup": "B",
+      "run": 0,
+      "seconds": 12.441,
+      "cases": 10,
+      "cases_per_minute": 48.23
+    },
+    {
+      "setup": "C",
+      "run": 0,
+      "seconds": 20.353,
+      "cases": 10,
+      "cases_per_minute": 29.48
+    },
+    {
+      "setup": "D_memory_off",
+      "run": 0,
+      "seconds": 18.958,
+      "cases": 10,
+      "cases_per_minute": 31.65
+    },
+    {
+      "setup": "D",
+      "run": 0,
+      "seconds": 30.417,
+      "cases": 10,
+      "cases_per_minute": 19.73
+    }
+  ],
+  "stats": {
+    "A_vs_B": {
+      "bootstrap_f1": {
+        "metric": "f1",
+        "diff": -0.6113363785060663,
+        "ci_low": -0.6345111512963826,
+        "ci_high": -0.5894559447965538,
+        "p_value": 0.0
+      },
+      "mcnemar": {
+        "a_right_b_wrong": 824,
+        "a_wrong_b_right": 200,
+        "p_value": 1.910469455944866e-90
+      }
+    },
+    "B_vs_C": {
+      "bootstrap_f1": {
+        "metric": "f1",
+        "diff": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "p_value": 1.0
+      },
+      "mcnemar": {
+        "a_right_b_wrong": 0,
+        "a_wrong_b_right": 0,
+        "p_value": 1.0
+      }
+    },
+    "C_vs_D": {
+      "bootstrap_f1": {
+        "metric": "f1",
+        "diff": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "p_value": 1.0
+      },
+      "mcnemar": {
+        "a_right_b_wrong": 0,
+        "a_wrong_b_right": 0,
+        "p_value": 1.0
+      }
+    },
+    "D_memory_off_vs_D": {
+      "bootstrap_f1": {
+        "metric": "f1",
+        "diff": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "p_value": 1.0
+      },
+      "mcnemar": {
+        "a_right_b_wrong": 0,
+        "a_wrong_b_right": 0,
+        "p_value": 1.0
+      }
+    }
+  },
+  "explanation_quality": {
+    "B": {
+      "expl_cases": {
+        "mean": 10.0,
+        "std": 0.0
+      },
+      "expl_grounded": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_consistent": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_memory_ok": {
+        "mean": NaN,
+        "std": NaN
+      },
+      "expl_memory_cases": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "C": {
+      "expl_cases": {
+        "mean": 10.0,
+        "std": 0.0
+      },
+      "expl_grounded": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_consistent": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_memory_ok": {
+        "mean": NaN,
+        "std": NaN
+      },
+      "expl_memory_cases": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "D_memory_off": {
+      "expl_cases": {
+        "mean": 10.0,
+        "std": 0.0
+      },
+      "expl_grounded": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_consistent": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_memory_ok": {
+        "mean": NaN,
+        "std": NaN
+      },
+      "expl_memory_cases": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "D": {
+      "expl_cases": {
+        "mean": 10.0,
+        "std": 0.0
+      },
+      "expl_grounded": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_consistent": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_memory_ok": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "expl_memory_cases": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
+  }
+}

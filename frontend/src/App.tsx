@@ -14,7 +14,6 @@ import Integrity from "./pages/Integrity";
 import Evaluation from "./pages/Evaluation";
 import MonitorHome from "./pages/monitor/MonitorHome";
 import Upload from "./pages/monitor/Upload";
-import Connect from "./pages/monitor/Connect";
 import StreamView from "./pages/monitor/StreamView";
 import Alerts from "./pages/monitor/Alerts";
 import AlertDetail from "./pages/monitor/AlertDetail";
@@ -30,7 +29,6 @@ const NAV: { path: string; label: string; icon: ReactNode; group: string; also?:
   { path: "", label: "Monitoring", icon: I("M3 12h4l3-8 4 16 3-8h4"), group: "Monitor", also: ["streams"] },
   { path: "upload", label: "Upload data", icon: I("M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"), group: "Monitor" },
   { path: "entry", label: "Data entry", icon: I("M4 20h4L19 9l-4-4L4 16zM13 7l4 4"), group: "Monitor" },
-  { path: "connect", label: "Live feed API", icon: I("M9 15l6-6M10 6l1-1a4 4 0 016 6l-1 1M14 18l-1 1a4 4 0 01-6-6l1-1"), group: "Monitor" },
   { path: "research", label: "Overview", icon: I("M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"), group: "Research" },
   { path: "pipeline", label: "Pipeline", icon: I("M4 6h6v4H4zM14 14h6v4h-6zM10 8h4a2 2 0 012 2v4"), group: "Research" },
   { path: "candidates", label: "Candidates", icon: I("M4 6h16M4 12h10M4 18h6M18 15l3 3-3 3"), group: "Research" },
@@ -65,8 +63,6 @@ function Page({ route }: { route: string[] }) {
       return <MonitorHome />;
     case "upload":
       return <Upload />;
-    case "connect":
-      return <Connect />;
     case "entry":
       return <DataEntry />;
     case "streams":

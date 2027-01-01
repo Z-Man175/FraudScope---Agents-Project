@@ -81,6 +81,18 @@ class Workspace:
     @property
     def results(self) -> Path: return self.root / "reports" / "results"
     @property
+    def eval_results(self) -> Path:
+        """Where the dashboard reads the evaluation from: $FRAUDSCOPE_RESULTS_DIR, else reports/results
+        when the pipeline's evaluate stage wrote there, else the newest finished run folder inside it
+        (e.g. reports/results/qwen_test_k60)."""
+        env = os.environ.get("FRAUDSCOPE_RESULTS_DIR")
+        if env:
+            return Path(env) if Path(env).is_absolute() else self.root / env
+        if (self.results / "evaluation_summary.json").exists():
+            return self.results
+        runs = [d for d in self.results.glob("*/") if (d / "evaluation_summary.json").exists() and (d / "metrics_summary.csv").exists()]
+        return max(runs, key=lambda d: (d / "evaluation_summary.json").stat().st_mtime) if runs else self.results
+    @property
     def csv(self) -> Path: return self.raw / "paysim dataset.csv"
     @property
     def synthetic(self) -> Path: return self.raw / "synthetic_scenarios.parquet"
@@ -97,7 +109,7 @@ class Workspace:
             "anomaly": [self.anomaly / f"{s}_anomaly_scores.parquet" for s in ("val", "test")] + [self.anomaly / "anomaly_metadata.json"],
             "pattern": [self.pattern / f"{s}_pattern_flags.parquet" for s in ("train", "val", "test")],
             "ranking": [self.ranking / f"{s}_top_k_candidates.parquet" for s in ("val", "test")],
-            "evaluate": [self.results / "evaluation_summary.json", self.results / "metrics_summary.csv"],
+            "evaluate": [self.eval_results / "evaluation_summary.json", self.eval_results / "metrics_summary.csv"],
             "integrity": [self.results / "integrity_results.json"],
         }[stage]
 
@@ -120,6 +132,19 @@ def _write_status(ws: Workspace, status: dict) -> None:
     tmp.replace(ws.status_file)
 
 
+def _run_alive(ws: Workspace) -> bool:
+    """A stage marked running only counts while the process that started it still exists."""
+    pid = (read_status(ws).get("run") or {}).get("pid")
+    if not pid:
+        return False
+    try:
+        import psutil
+
+        return psutil.pid_exists(int(pid))
+    except ImportError:
+        return True
+
+
 def stage_overview(ws: Workspace) -> list[dict]:
     st = read_status(ws).get("stages", {})
     out = []
@@ -127,6 +152,8 @@ def stage_overview(ws: Workspace) -> list[dict]:
         files = ws.stage_outputs(name)
         present = all(f.exists() for f in files)
         rec = dict(st.get(name, {}))
+        if rec.get("status") == "running" and not _run_alive(ws):
+            rec["status"] = "done" if present else "interrupted"
         if not rec.get("status"):
             rec["status"] = "done" if present else "pending"
         out.append({"stage": name, "owner": OWNERS[name], "description": DESCRIPTIONS[name],
@@ -320,8 +347,28 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{s['stage']:<10} {s['status']:<8} {s['owner']:<22}{extra}  {s.get('error', '')}")
         return 0
     if a.cmd == "serve":
+        import threading
+
         import uvicorn
 
+        from src.orchestrator import llm_client as L
+
+        # the dashboard uses the team's LLM from .env too; on stage a failed call falls back to the
+        # deterministic stub (flagged on the case) instead of breaking the page, so no strict mode here
+        os.environ.setdefault(L.ENV_STRICT, "0")
+        # investigator on the LLM, reviewer on its deterministic rules (see src/reviewer/llm_reviewer.py);
+        # set FRAUDSCOPE_REVIEWER_MODE=llm to put the reviewer on the LLM too
+        os.environ.setdefault("FRAUDSCOPE_REVIEWER_MODE", "rules")
+        L.load_dotenv()
+        if os.environ.get(L.ENV_ENDPOINT):
+            def _warm() -> None:  # wake the serverless endpoint so the first investigation is not a cold start
+                try:
+                    name = L._remote_model(os.environ[L.ENV_ENDPOINT], os.environ.get(L.ENV_KEY), 240.0)
+                    print(f"LLM endpoint ready: {name}", flush=True)
+                except Exception as exc:
+                    print(f"LLM endpoint not reachable yet ({type(exc).__name__}); investigations use the offline stub until it is", flush=True)
+
+            threading.Thread(target=_warm, daemon=True).start()
         uvicorn.run("src.api.app:app", host=a.host, port=a.port, reload=a.reload)
         return 0
     return 2

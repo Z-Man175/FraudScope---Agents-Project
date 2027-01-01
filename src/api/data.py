@@ -110,15 +110,15 @@ def candidates(split: str = "test") -> pd.DataFrame | None:
 
 
 def cases(setup: str) -> list[dict[str, Any]]:
-    return read_json(ws().results / "cases" / f"setup_{setup}.json") or []
+    return read_json(ws().eval_results / "cases" / f"setup_{setup}.json") or []
 
 
 def eval_summary() -> dict[str, Any]:
-    return read_json(ws().results / "evaluation_summary.json") or {}
+    return read_json(ws().eval_results / "evaluation_summary.json") or {}
 
 
 def metrics_summary() -> pd.DataFrame | None:
-    p = ws().results / "metrics_summary.csv"
+    p = ws().eval_results / "metrics_summary.csv"
     if not p.exists():
         return None
     return _csv(str(p), _mtime(p))

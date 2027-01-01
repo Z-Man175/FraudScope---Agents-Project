@@ -89,12 +89,6 @@ class StreamRequest(BaseModel):
     max_cases_per_hour: int = Field(10, ge=1, le=200)
 
 
-class LiveRequest(BaseModel):
-    name: str = "Live feed"
-    start_time: str | None = None
-    max_cases_per_hour: int = Field(10, ge=1, le=200)
-
-
 def _create(fn):
     try:
         return fn()
@@ -110,12 +104,6 @@ def _create(fn):
 def create_stream(req: StreamRequest) -> dict[str, Any]:
     st = _create(lambda: svc().create_replay(req.upload_id, req.mapping, req.name, req.start_time or None,
                                              req.speed, req.max_cases_per_hour))
-    return D.clean(st.summary())
-
-
-@router.post("/live")
-def create_live(req: LiveRequest) -> dict[str, Any]:
-    st = _create(lambda: svc().create_live(req.name, req.start_time or None, req.max_cases_per_hour))
     return D.clean(st.summary())
 
 
@@ -153,21 +141,6 @@ def control(sid: str, req: Control) -> dict[str, Any]:
     else:
         st.stop()
     return D.clean(st.summary())
-
-
-class Push(BaseModel):
-    transactions: list[dict[str, Any]] = Field(min_length=1, max_length=50_000)
-
-
-@router.post("/streams/{sid}/transactions")
-def push(sid: str, req: Push) -> dict[str, Any]:
-    st = stream(sid)
-    if st.meta.status not in ("running", "ready"):
-        raise HTTPException(409, f"Stream is {st.meta.status}; start a new live stream.")
-    try:
-        return D.clean(st.ingest(req.transactions))
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
 
 
 # ---------------------------------------------------------------- alerts

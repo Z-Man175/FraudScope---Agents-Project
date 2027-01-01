@@ -7,7 +7,7 @@ Metrics (task assignment section 6, task 12):
 
 from __future__ import annotations
 
-from typing import Iterable, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -54,6 +54,7 @@ def detection_metrics(
         "recall": recall,
         "f1": f1,
         "fpr": fp / (fp + tn) if fp + tn else 0.0,
+        "false_alarms_per_1000_legit": 1000.0 * fp / (fp + tn) if fp + tn else 0.0,
         "alerts_per_confirmed_fraud": (tp + fp) / tp if tp else float("inf") if (tp + fp) else float("nan"),
     }
     if y_score is not None:
@@ -62,6 +63,58 @@ def detection_metrics(
         for k in ks:
             out[f"precision_at_{k}"] = precision_at_k(yt, ys, int(k))
     return out
+
+
+def false_alarms_at_recall(y_true: Sequence[int], y_score: Sequence[float], target_recall: float) -> dict[str, float]:
+    """False alarms when the score threshold is lowered just far enough to reach `target_recall`.
+
+    Compares setups at EQUAL recall (criterion: "false alarms at equal recall"). NaN when the setup can
+    never reach that recall (e.g. fraud outside its top-K has score 0 and is never alerted).
+    """
+    yt = _arr(y_true).astype(int)
+    ys = _arr(y_score).astype(float)
+    n_pos, n_neg = int(yt.sum()), int((yt == 0).sum())
+    nan = {"target_recall": float(target_recall), "false_alarms": float("nan"), "false_alarms_per_1000_legit": float("nan"), "threshold": float("nan")}
+    if n_pos == 0 or target_recall <= 0:
+        return nan
+    order = np.argsort(-ys, kind="mergesort")
+    ys_sorted, yt_sorted = ys[order], yt[order]
+    tp = np.cumsum(yt_sorted == 1)
+    fp = np.cumsum(yt_sorted == 0)
+    # only cut between distinct scores, and never alert a score of 0 (= not alerted / not a candidate)
+    last_of_tie = np.r_[ys_sorted[1:] != ys_sorted[:-1], True] & (ys_sorted > 0)
+    ok = np.flatnonzero(last_of_tie & (tp / n_pos >= target_recall - 1e-12))
+    if ok.size == 0:
+        return nan
+    i = ok[0]
+    return {"target_recall": float(target_recall), "false_alarms": float(fp[i]),
+            "false_alarms_per_1000_legit": 1000.0 * fp[i] / n_neg if n_neg else float("nan"), "threshold": float(ys_sorted[i])}
+
+
+def compare_with_prior(current: "pd.DataFrame", prior: "pd.DataFrame", metrics: Sequence[str]) -> "pd.DataFrame":
+    """Metric-by-metric change between two metrics_summary tables (same setup and subset)."""
+    rows = []
+    cur = current.set_index(["setup", "subset"])
+    pri = prior.set_index(["setup", "subset"])
+    for key in cur.index:
+        if key not in pri.index:
+            continue
+        for m in metrics:
+            c, p = cur.loc[key].get(f"{m}_mean"), pri.loc[key].get(f"{m}_mean")
+            if c is None or p is None or pd.isna(c) or pd.isna(p):
+                continue
+            rows.append({"setup": key[0], "subset": key[1], "metric": m, "prior": float(p), "current": float(c), "change": float(c) - float(p)})
+    return pd.DataFrame(rows)
+
+
+def review_dismissal(records: Iterable[Mapping[str, Any]], labels: Mapping[str, int], ceiling: float = 0.05) -> dict[str, float]:
+    """Fraction of reviewed, truly fraudulent candidates the reviewer rejected (criterion: <= 5%)."""
+    reviewed_fraud = [r for r in records if labels.get(str(r.get("txn_id"))) == 1 and r.get("status")]
+    dismissed = sum(1 for r in reviewed_fraud if str(r.get("status")).upper().startswith("REJECT"))
+    n = len(reviewed_fraud)
+    rate = dismissed / n if n else float("nan")
+    return {"reviewed_fraud": float(n), "fraud_wrongly_dismissed": float(dismissed),
+            "fraud_dismissal_rate": rate, "within_5pct_ceiling": float(rate <= ceiling) if n else float("nan")}
 
 
 def summarize_runs(rows: list[dict[str, float]]) -> dict[str, dict[str, float]]:

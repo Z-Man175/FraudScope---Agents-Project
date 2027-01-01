@@ -1,0 +1,13 @@
+setup,run,expl_cases,expl_grounded,expl_consistent,expl_memory_ok,expl_memory_cases
+B,0,60,1.0,1.0,,0
+C,0,60,1.0,1.0,,0
+D_memory_off,0,60,1.0,1.0,,0
+D,0,60,1.0,1.0,1.0,22
+B,1,60,1.0,1.0,,0
+C,1,60,1.0,1.0,,0
+D_memory_off,1,60,1.0,1.0,,0
+D,1,60,1.0,1.0,1.0,22
+B,2,60,1.0,1.0,,0
+C,2,60,1.0,1.0,,0
+D_memory_off,2,60,1.0,1.0,,0
+D,2,60,1.0,1.0,1.0,22

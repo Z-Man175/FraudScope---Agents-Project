@@ -259,6 +259,19 @@ def run_llm_reviewer(
     max_retries: int = 2,
 ) -> dict[str, object]:
     """Invoke the LLM Half with deterministic settings, schema validation, and retries."""
+    import os
+
+    # FRAUDSCOPE_REVIEWER_MODE=rules: decide with the deterministic reviewer (code half + rules) and make
+    # no LLM call. Used by the dashboard: the small demo model (Qwen2.5-1.5B) confuses the verdict labels
+    # and answers "reject" (= false alarm) while arguing that the case IS fraud.
+    if os.environ.get("FRAUDSCOPE_REVIEWER_MODE", "").strip().lower() == "rules":
+        return _deterministic_reviewer_decision(
+            case_dict=case_dict,
+            code_metrics=code_metrics,
+            review_round=review_round,
+            memory_hints=memory_hints,
+            has_external_chain_flags=has_external_chain_flags,
+        )
     client = llm_client or LLMClient(
         LLMConfig(
             model_version=MODEL_VERSION,

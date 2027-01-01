@@ -90,15 +90,17 @@ def test_metrics_candidates_cases(client: TestClient) -> None:
 def test_memory_endpoints(client: TestClient) -> None:
     mem = client.get("/api/memory").json()
     assert mem["available"] and mem["counts"]["eligible"] > 0
-    assert mem["verified_against_chain"] is False  # in-process mirror is not persisted
+    # the evaluation anchors on a file-backed contract mirror, so the dashboard can re-verify it later
+    assert mem["verified_against_chain"] is True
     cid = mem["items"][0]["case_id"]
     v = client.get(f"/api/memory/case/{cid}").json()
     assert v["versions"][0]["commitment"]
     txn = client.get("/api/candidates", params={"limit": 1}).json()["rows"][0]["txn_id"]
     s = client.post("/api/memory/search", json={"txn_id": txn}).json()
     assert "hits" in s and s["query"]["txn_id"] == txn
-    # integrity re-check needs a real chain
-    assert client.post("/api/integrity/check").status_code == 409
+    chk = client.post("/api/integrity/check")
+    assert chk.status_code == 200, chk.text
+    assert chk.json()["ok"] is True and chk.json()["checked"] > 0
 
 
 def test_integrity_and_live_investigation(client: TestClient) -> None:

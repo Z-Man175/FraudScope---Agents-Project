@@ -190,6 +190,7 @@ def write_report(out: Path, summary_df: pd.DataFrame, runs_df: pd.DataFrame, res
         r = result["replay"]
         md.append(f"\n## Replay consistency\n\nSetup D re-run with seed {r['seed']}: {r['identical_cases']}/{r['cases']} cases identical "
                   f"({r['replay_consistency']:.1%}).\n")
+    md.append(_extra_sections(out, summary_df, result))
     md.append("\n## Charts\n\n![metrics](metrics_by_setup.png)\n\n![memory](memory_test.png)\n\n![pr](pr_curves.png)\n")
     (out / "RESULTS.md").write_text("".join(md), encoding="utf-8")
 
@@ -200,6 +201,50 @@ def write_report(out: Path, summary_df: pd.DataFrame, runs_df: pd.DataFrame, res
     except ImportError:
         pass
     return out / "RESULTS.md"
+
+
+def _extra_sections(out: Path, summary_df: pd.DataFrame, result: dict[str, Any]) -> str:
+    """Workload, review ceiling, equal-recall false alarms, call budget, and the dated comparison."""
+    md: list[str] = []
+    alls = summary_df[summary_df["subset"] == "all"].set_index("setup")
+    n_legit = result["n_eval"] - result["n_fraud"]
+    md.append(f"\n## Workload and review quality (units; n = {result['n_eval']:,} test transactions, {n_legit:,} legitimate)\n\n"
+              "| Setup | Alerts per confirmed fraud (alerts/fraud) | False alarms per 1,000 legitimate | Missed fraud below K (count) | "
+              "Reviewed fraud wrongly dismissed (share; ceiling 5%) |\n|---|---|---|---|---|\n")
+    for setup in [s for s in SETUP_ORDER if s in alls.index]:
+        r = alls.loc[setup]
+        g = lambda k: r.get(f"{k}_mean", float("nan"))
+        dis = g("fraud_dismissal_rate")
+        dis_txt = "n/a" if pd.isna(dis) else f"{dis:.1%} {'✓' if dis <= 0.05 else '✗ over ceiling'}"
+        md.append(f"| {SETUP_LABEL.get(setup, setup)} | {g('alerts_per_confirmed_fraud'):.2f} | {g('false_alarms_per_1000_legit'):.2f} | "
+                  f"{g('missed_fraud_below_k'):.0f} | {dis_txt} |\n")
+    eq = result.get("equal_recall") or {}
+    for name, block in eq.items():
+        md.append(f"\n## False alarms at equal recall ({name.replace('_', ' ')}: recall {block['target_recall']:.3f})\n\n"
+                  "| Setup | False alarms (count) | Per 1,000 legitimate |\n|---|---|---|\n")
+        for setup in [s for s in SETUP_ORDER if s in block]:
+            v = block[setup]
+            fa = "not reachable" if v["false_alarms"] != v["false_alarms"] else f"{v['false_alarms']:.0f}"
+            per = "–" if v["false_alarms_per_1000_legit"] != v["false_alarms_per_1000_legit"] else f"{v['false_alarms_per_1000_legit']:.2f}"
+            md.append(f"| {SETUP_LABEL.get(setup, setup)} | {fa} | {per} |\n")
+    bu = result.get("llm_call_budget") or {}
+    if bu:
+        md.append("\n## LLM call budget per case\n\n| Scope | Cases | Mean calls | Max calls | Budget | Cases that hit it | Calls blocked |\n"
+                  "|---|---|---|---|---|---|---|\n")
+        for scope, st in bu.items():
+            md.append(f"| {scope} | {st['cases']:.0f} | {st['mean_calls_per_case']:.2f} | {st['max_calls_per_case']:.0f} | "
+                      f"{st['budget']:.0f} | {st['cases_hitting_budget']:.0f} | {st['blocked_calls']:.0f} |\n")
+    comp_info = result.get("comparison_with_prior")
+    comp_path = out / "comparison_with_prior.csv"
+    if comp_info and comp_path.exists():
+        comp = pd.read_csv(comp_path)
+        comp = comp[comp["subset"] == "all"]
+        md.append(f"\n## Comparison with the dated prior run ({comp_info.get('prior_date') or 'date unknown'}, "
+                  f"LLM: {', '.join(comp_info.get('prior_llm_modes') or ['?'])})\n\nSame split, candidates, K, seeds and oracle; "
+                  "only what the run says changed.\n\n| Setup | Metric | Prior | Now | Change |\n|---|---|---|---|---|\n")
+        for r in comp.itertuples():
+            md.append(f"| {SETUP_LABEL.get(r.setup, r.setup)} | {r.metric} | {r.prior:.3f} | {r.current:.3f} | {r.change:+.3f} |\n")
+    return "".join(md)
 
 
 def write_integrity_report(out: Path, result: dict[str, Any], stem: str = "INTEGRITY") -> Path:

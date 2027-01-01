@@ -5,7 +5,7 @@ import { href } from "../../router";
 import { Progress, StatusPill, isActive, streamClock } from "./common";
 
 const STEPS = [
-  { t: "Upload or connect", d: "Any transaction export (CSV) or a live push from your systems. Columns are mapped once; balances and bank flags are dropped." },
+  { t: "Upload", d: "Any transaction export (CSV), or the PaySim file on the server. Columns are mapped once; balances and bank flags are dropped." },
   { t: "Score every hour", d: "Trained anomaly models and multi-transaction pattern detectors score each new transaction as its hour closes." },
   { t: "Agents investigate", d: "The highest-risk ones go to an investigator agent and an independent reviewer, backed by blockchain-verified case memory." },
   { t: "You decide", d: "Each flag comes with when, which accounts, why and how confident. Your confirmations become verified memory for the next case." },
@@ -27,15 +27,12 @@ export default function MonitorHome() {
             Explain every flag.
           </h1>
           <p className="page-lede">
-            Upload your organisation's transactions or stream them in. FraudScope checks them hour by hour and tells you which records look like fraud, when it happened, which accounts are
+            Upload your organisation's transactions. FraudScope checks them hour by hour and tells you which records look like fraud, when it happened, which accounts are
             involved, why, and how confident it is.
           </p>
           <div className="hero-actions">
             <a className="btn primary" href={href("upload")}>
               Upload transactions
-            </a>
-            <a className="btn" href={href("connect")}>
-              Connect a live feed
             </a>
           </div>
         </div>
@@ -128,7 +125,7 @@ function StreamTile({ id, s }: { id: string; s: import("../../api").StreamSummar
         <StatusPill status={s.status} />
       </div>
       <p className="subtle">
-        {s.kind === "live" ? "Live feed (API)" : s.source_file} · {fmt.int(s.rows_total)} transactions
+        {s.source_file} · {fmt.int(s.rows_total)} transactions
       </p>
       {s.kind === "replay" && <Progress value={s.progress} label={`${s.name} progress`} />}
       <div className="stream-tile-nums">

@@ -50,7 +50,7 @@ export default function AlertDetail({ sid, caseId }: { sid: string; caseId: stri
           <KeyVals
             items={[
               ["Happened", when(e.txn_time, e.txn_step)],
-              ["Flagged", `${when(e.flagged_at, e.flagged_step)} (end of that hour's check)`],
+              ["Flagged", `${when(e.flagged_at, e.flagged_step)} (the hourly batch that flagged it; later than the transaction when a multi-transaction pattern completed afterwards)`],
               ["Accounts", <Accounts key="a" from={e.nameOrig} to={e.nameDest} />],
               ["Transaction", e.external_id ?? e.txn_id],
               ["Why it was picked", e.source === "both" ? "Unusual on its own and part of a suspicious pattern" : e.source === "pattern" ? "Part of a suspicious multi-transaction pattern" : "Unusual compared with how these accounts normally behave"],

@@ -1,0 +1,113 @@
+{
+  "candidate": {
+    "txn_id": "SYN_0003688",
+    "step": 723,
+    "type": "TRANSFER",
+    "nameOrig": "C_SYN_PAYROLL_ORIG_001",
+    "nameDest": "C_SYN_EMP_001_03",
+    "amount": 27102.39,
+    "isFraud": 0,
+    "setup_a_gb_prob": 0.26573343796521287,
+    "setup_a_pred": 0,
+    "iso_anomaly_score": 0.07053718038051626,
+    "combined_anomaly_score": 0.7318160897497363,
+    "pattern_score": 0.675,
+    "pattern_types": "burst",
+    "pattern_flag_count": 1,
+    "pattern_reasons": "Origin C_SYN_PAYROLL_ORIG_001 sent 5 txns within 1 steps (steps 722..723, total=138379.52)",
+    "pattern_event_ids": "EV_TEST_00012",
+    "source": "pattern",
+    "ranking_score": 0.7073408488063662,
+    "rank": 53,
+    "prior_txns": 22
+  },
+  "llm_modes": [
+    "remote_http"
+  ],
+  "scenarios": [
+    {
+      "scenario": "1. Full history",
+      "note": "The paying account's weekly payroll history is visible to every tool.",
+      "sender_prior_txns": 22,
+      "periodic_hint": true,
+      "investigator_confidence": 0.85,
+      "claim": "The transaction SYN_0003688 is fraudulent as it involves multiple outgoing transfers from the same account to different recipients.",
+      "evidence_for": [
+        "Recent transactions involving the same origin account (C_SYN_PAYROLL_ORIG_001) to various recipients (C_SYN_EMP_001_01-05) within a short period of time.",
+        "High amount transferred (27102.39 USD) which could be suspicious for financial activities."
+      ],
+      "evidence_against": [
+        "No clear pattern or anomaly detected that would suggest fraud based on historical data.",
+        "Account history shows normal activity without any unusual patterns leading up to this transaction."
+      ],
+      "review_rounds": [
+        {
+          "round": 1,
+          "verdict": "reject",
+          "confidence": null,
+          "requests": [],
+          "reason": "The current transaction SYN_0003688 involves an unfamiliar recipient (C_SYN_EMP_001_03) who has only been active for a short period (5 out of 723 steps). The high volume of recent transactions (22 out of 22 previous transactions) suggests a"
+        }
+      ],
+      "evidence_rounds_used": 0,
+      "status": "REJECTED_FALSE_POSITIVE",
+      "fallback_used": false
+    },
+    {
+      "scenario": "2. Evidence for a legitimate payment added",
+      "note": "CHECK_PERIODIC_HISTORY added to the case; investigator confidence 0.85 \u2192 0.85.",
+      "sender_prior_txns": 22,
+      "periodic_hint": true,
+      "investigator_confidence": 0.85,
+      "claim": "The transaction SYN_0003688 from account C_SYN_PAYROLL_ORIG_001 to C_SYN_EMP_001_03 is fraudulent.",
+      "evidence_for": [
+        "The account C_SYN_PAYROLL_ORIG_001 has a pattern of sending multiple transactions within a short period, indicating potential fraud.",
+        "The amount transferred ($27,102.39) is significantly higher than typical amounts for this type of transaction."
+      ],
+      "evidence_against": [
+        "There is no clear indication of any suspicious activity or patterns that would suggest fraud beyond the established periodic behavior."
+      ],
+      "review_rounds": [
+        {
+          "round": 2,
+          "verdict": null,
+          "confidence": 0.95,
+          "requests": [],
+          "reason": "The current transaction SYN_0003688 from account C_SYN_PAYROLL_ORIG_001 to C_SYN_EMP_001_03 does not exhibit any suspicious activity or patterns that would suggest fraud beyond the established periodic behavior. The amount transferred ($27,"
+        }
+      ],
+      "evidence_rounds_used": null,
+      "status": null,
+      "fallback_used": false,
+      "confidence_before_evidence": 0.85
+    },
+    {
+      "scenario": "3. Account history removed",
+      "note": "All earlier transactions of the paying account are hidden: cold start.",
+      "sender_prior_txns": 0,
+      "periodic_hint": false,
+      "investigator_confidence": 0.85,
+      "claim": "The transaction is fraudulent as it involves multiple transfers within a short period.",
+      "evidence_for": [
+        "The pattern flag count for this account is 1, indicating one suspicious event.",
+        "The combined anomaly score of 0.73 indicates high suspicion.",
+        "The recent transfer amount of $27,102.39 suggests potential fraud."
+      ],
+      "evidence_against": [
+        "No clear evidence against the transaction based on available data."
+      ],
+      "review_rounds": [
+        {
+          "round": 1,
+          "verdict": "reject",
+          "confidence": null,
+          "requests": [],
+          "reason": "The current transaction involves a burst-like behavior with a single large transfer ($27,102.39) within a short time frame (1 step), which aligns with the scenario where an unfamiliar recipient sends a significant amount of money without pr"
+        }
+      ],
+      "evidence_rounds_used": 0,
+      "status": "REJECTED_FALSE_POSITIVE",
+      "fallback_used": false
+    }
+  ]
+}

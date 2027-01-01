@@ -1,5 +1,5 @@
 """Transaction monitor: column mapping and cleaning, scoring with trained models, hour-by-hour replay,
-live ingest, analyst decisions written to verified memory, and the monitor API."""
+analyst decisions written to verified memory, and the monitor API."""
 
 from __future__ import annotations
 
@@ -150,8 +150,10 @@ def test_monitor_requires_trained_models(tmp_path: Path, monkeypatch: pytest.Mon
     c = TestClient(app)
     st = c.get("/api/monitor/status").json()
     assert st["models_ready"] is False and "Run the pipeline" in st["models_message"]
-    r = c.post("/api/monitor/live", json={"name": "x"})
+    r = c.post("/api/monitor/streams", json={"upload_id": "x", "mapping": {}})
     assert r.status_code == 409
+    # the live push API was removed from the demo
+    assert c.post("/api/monitor/live", json={"name": "x"}).status_code in (404, 405)
 
 
 def test_replay_flags_explains_and_learns(client: TestClient, workspace: Workspace, tmp_path: Path) -> None:
@@ -207,41 +209,6 @@ def test_replay_flags_explains_and_learns(client: TestClient, workspace: Workspa
 
     mirror = workspace.outputs / "monitor" / "memory" / "chain_mirror.jsonl"
     assert len(FileMirrorChain(mirror)._entries) > 0
-
-
-def test_live_ingest_scores_like_replay(client: TestClient, tmp_path: Path) -> None:
-    from src.monitor.engine import service_for
-    from src.api import data as D
-
-    raw = _transactions(n_steps=12, seed=5).drop(columns=["oldbalanceOrg", "isFraud"])
-    live = client.post("/api/monitor/live", json={"name": "feed", "max_cases_per_hour": 3}).json()
-    lid = live["id"]
-    for _, g in raw.groupby("step"):
-        r = client.post(f"/api/monitor/streams/{lid}/transactions", json={"transactions": g.to_dict("records")})
-        assert r.status_code == 200 and r.json()["accepted"] == len(g)
-    t0 = time.time()
-    while client.get(f"/api/monitor/streams/{lid}").json()["stream"]["rows_seen"] < len(raw) and time.time() - t0 < 120:
-        time.sleep(0.3)
-    s = client.get(f"/api/monitor/streams/{lid}").json()["stream"]
-    assert s["rows_seen"] == len(raw) and s["status"] == "running" and s["error"] is None
-
-    # the same rows replayed from a file must get exactly the same anomaly scores
-    path = tmp_path / "same.csv"
-    raw.to_csv(path, index=False)
-    with path.open("rb") as fh:
-        up = client.post("/api/monitor/uploads", files={"file": ("same.csv", fh, "text/csv")}).json()
-    rep = client.post("/api/monitor/streams", json={"upload_id": up["upload_id"], "mapping": up["guess"], "speed": 0,
-                                                    "max_cases_per_hour": 3}).json()
-    _wait(client, rep["id"])
-    svc = service_for(D.ws())
-    cols = ["setup_a_gb_prob", "iso_anomaly_score"]
-    a = svc.get(lid).df.sort_values(["step", "txn_id"])[cols].to_numpy()
-    b = svc.get(rep["id"]).df.sort_values(["step", "txn_id"])[cols].to_numpy()
-    assert np.allclose(a, b)
-
-    client.post(f"/api/monitor/streams/{lid}/control", json={"action": "stop"})
-    assert _wait(client, lid)["status"] == "stopped"
-    assert client.post(f"/api/monitor/streams/{rep['id']}/transactions", json={"transactions": [{"amount": 1}]}).status_code == 409
 
 
 def test_data_entry_checks_one_typed_transaction(client: TestClient, tmp_path: Path) -> None:

@@ -30,7 +30,7 @@ export default function Upload() {
   const [name, setName] = useState("");
   const [start, setStart] = useState("");
   const [speed, setSpeed] = useState(0.3);
-  const [cap, setCap] = useState(10);
+  const [cap, setCap] = useState(3);
 
   const accept = (u: UploadInfo) => {
     setInfo(u);
