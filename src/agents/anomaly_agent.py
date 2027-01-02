@@ -36,6 +36,15 @@ FEATURE_COLS = [
     "dest_in_cnt_1",
     "dest_in_cnt_6",
     "dest_in_cnt_24",
+    # NEW (Phase 2, accuracy audit fix): $-velocity + counterparty-novelty + z-score features
+    "orig_amt_sum_1",
+    "orig_amt_sum_6",
+    "orig_amt_sum_24",
+    "dest_in_amt_sum_1",
+    "dest_in_amt_sum_6",
+    "dest_in_amt_sum_24",
+    "is_new_counterparty",
+    "amt_zscore_orig",
 ]
 
 # NEW: K values reported for precision@K / recall@K
@@ -135,14 +144,19 @@ def _ensure_windows_loky_env() -> None:
 def run_anomaly_agent(
     processed_dir: Path = REPO_ROOT / "data" / "processed",
     out_dir: Path = REPO_ROOT / "outputs" / "anomaly",
-    model_backend: str = "rf",
+    model_backend: str = "hgb",
     write_legacy_gb_alias: bool = True,
 ) -> None:
     """Train and score the anomaly agent.
 
     model_backend:
-      - "rf": RandomForestClassifier (verified final default)
-      - "hgb": HistGradientBoostingClassifier (fast-retrain fallback)
+      - "hgb": HistGradientBoostingClassifier, tuned + class-weighted (default; restored
+        2027-01-02 after a Phase 2 audit found "rf" regressed test PR-AUC 0.669 -> 0.532 and
+        took ~18x longer to train. The "rf" default was never benchmarked against this model's
+        actual production config - only against an unweighted, untuned HGB strawman. See
+        docs/FRAUDSCOPE_PHASE_1_AUDIT.md and the Phase 2 chat record for the full comparison.)
+      - "rf": RandomForestClassifier with class_weight="balanced_subsample" (kept as an option,
+        not recommended as-is: measured test PR-AUC 0.532 vs hgb's 0.669 on identical data/features)
     """
     _ensure_windows_loky_env()
     processed_dir = Path(processed_dir)

@@ -32,6 +32,29 @@ def prior_count_in_window(df: pd.DataFrame, key_col: str, window: int) -> np.nda
     return out
 
 
+#NEW (Phase 2, accuracy audit fix): same leak-free windowed technique as prior_count_in_window,
+#but summing `value_col` instead of counting rows. Used for $-velocity features (orig_amt_sum_*,
+#dest_in_amt_sum_*): a sudden large *amount* moved in a short window is a different signal than a
+#sudden large *count* of small transactions, and the audit found the existing count-only rolling
+#features miss most fraud (median anomaly-score rank ~1,843 of 104,291 for missed fraud)
+def prior_sum_in_window(df: pd.DataFrame, key_col: str, value_col: str, window: int) -> np.ndarray:
+    codes = pd.factorize(df[key_col])[0].astype(np.int64)
+    step = df["step"].to_numpy(np.int64)
+    val = df[value_col].to_numpy(np.float64)
+    big = 100_000
+    if step.max() + window >= big:
+        raise ValueError("step values too large for prior_sum_in_window")
+    order = np.lexsort((np.arange(len(df)), step, codes))
+    key_sorted = codes[order] * big + step[order]
+    val_sorted = val[order]
+    lo = np.searchsorted(key_sorted, key_sorted - window, side="left")
+    cumval = np.concatenate(([0.0], np.cumsum(val_sorted)))
+    pos = np.arange(len(df))
+    out = np.empty(len(df), dtype=np.float64)
+    out[order] = cumval[pos] - cumval[lo]
+    return out
+
+
 def add_leak_free_features(df: pd.DataFrame) -> pd.DataFrame:
     out = (
         df.drop(columns=["_orig_idx"], errors="ignore")
@@ -79,6 +102,25 @@ def add_leak_free_features(df: pd.DataFrame) -> pd.DataFrame:
     for w in ROLLING_WINDOWS:
         out[f"orig_cnt_{w}"] = prior_count_in_window(out, "nameOrig", w)
         out[f"dest_in_cnt_{w}"] = prior_count_in_window(out, "nameDest", w)
+
+    #NEW (Phase 2): rolling $-velocity, not just transaction counts.
+    for w in ROLLING_WINDOWS:
+        out[f"orig_amt_sum_{w}"] = prior_sum_in_window(out, "nameOrig", "amount", w)
+        out[f"dest_in_amt_sum_{w}"] = prior_sum_in_window(out, "nameDest", "amount", w)
+
+    #NEW (Phase 2): first time this exact (sender, receiver) pair has ever transacted.
+    out["is_new_counterparty"] = (out["orig_dest_prior_count"] == 0).astype(np.int8)
+
+    #NEW (Phase 2): z-score of this amount vs the origin account's own prior distribution.
+    s_amt2 = (out.groupby("nameOrig", sort=False)["amount"].shift(1) ** 2)
+    prior_sumsq = s_amt2.fillna(0.0).groupby(out["nameOrig"], sort=False).cumsum()
+    prior_var = (prior_sumsq - (prior_sum ** 2) / prior_cnt.clip(lower=1)) / prior_cnt.clip(lower=1)
+    prior_std = np.sqrt(prior_var.clip(lower=0.0))
+    out["amt_zscore_orig"] = np.where(
+        prior_cnt >= 2,
+        (out["amount"] - out["orig_prev_amt_mean"]) / prior_std.replace(0.0, np.nan),
+        np.nan,
+    )
 
     return out.drop(columns=["_row_id"])
 
